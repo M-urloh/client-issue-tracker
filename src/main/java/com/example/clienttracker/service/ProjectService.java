@@ -44,15 +44,25 @@ public class ProjectService {
         return List.copyOf(projects);
     }
 
-    public synchronized void deactivateProject(long id) {
+    private Project findById(long id) {
         for (Project project : projects) {
             if (project.getId() == id) {
-                project.deactivate();
-                return;
+                return project;
             }
         }
-
         throw new IllegalArgumentException("The selected project could not be found.");
+    }
+
+    public synchronized void deactivateProject(long id) {
+        findById(id).deactivate();
+    }
+
+    public synchronized Project requireActiveProject(long id) {
+        Project project = findById(id);
+        if (!project.isActive()) {
+            throw new IllegalArgumentException("Choose an active project.");
+        }
+        return project;
     }
 
 }
