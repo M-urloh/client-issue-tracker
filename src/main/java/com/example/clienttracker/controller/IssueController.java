@@ -1,0 +1,74 @@
+package com.example.clienttracker.controller;
+
+import com.example.clienttracker.model.Issue;
+import com.example.clienttracker.model.Project;
+import com.example.clienttracker.service.IssueService;
+import com.example.clienttracker.service.ProjectService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import java.time.LocalDate;
+import java.util.Map;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
+
+@Controller
+public class IssueController {
+    private final IssueService issueService;
+    private final ProjectService projectService;
+
+    public IssueController(IssueService issueService, ProjectService projectService) {
+        this.issueService = issueService;
+        this.projectService = projectService;
+    }
+
+    @GetMapping("/issues/new")
+    public String showNewIssueForm(Model model) {
+        var activeProjects = projectService.getProjects().stream()
+                .filter(Project::isActive)
+                .toList();
+
+        model.addAttribute("projects", activeProjects);
+        model.addAttribute("priorities", Issue.Priority.values());
+        model.addAttribute("teamMembers", issueService.getTeamMembers());
+        return "new-issue";
+    }
+
+    @PostMapping("/issues")
+    public String createIssue(@RequestParam("projectId") long projectId,
+            @RequestParam("title") String title,
+            @RequestParam("description") String description,
+            @RequestParam("priority") Issue.Priority priority,
+            @RequestParam(name = "assignee", required = false) String assignee,
+            @RequestParam(name = "deadline", required = false) LocalDate deadline,
+            @RequestParam Map<String, String> entered,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Issue issue = issueService.addChangeRequest(projectId, title, description,
+                    priority, assignee, deadline);
+
+            redirectAttributes.addFlashAttribute("success",
+                    "Created change request: " + issue.getTitle());
+            return "redirect:/issues/" + issue.getId();
+        } catch (IllegalArgumentException error) {
+            model.addAttribute("error", error.getMessage());
+            model.addAttribute("entered", entered);
+            return showNewIssueForm(model);
+        }
+    }
+
+    @GetMapping("/issues/{id}")
+    public String showIssueDetails(@PathVariable("id") long id, Model model) {
+        try {
+            model.addAttribute("issue", issueService.findById(id));
+            return "issue-details";
+        } catch (IllegalArgumentException error) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, error.getMessage(), error);
+        }
+    }
+}
