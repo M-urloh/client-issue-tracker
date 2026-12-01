@@ -1,33 +1,67 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <title>Change request details</title>
 </head>
+
 <body>
     <p th:if="${success}" th:text="${success}" role="status"></p>
     <h1 th:text="${issue.title}"></h1>
 
     <dl>
-        <dt>Request ID</dt>   <dd th:text="${issue.id}"></dd>
-        <dt>Type</dt>         <dd th:text="${issue.type}"></dd>
-        <dt>Client</dt>       <dd th:text="${issue.project.client.name}"></dd>
-        <dt>Project</dt>      <dd th:text="${issue.project.name}"></dd>
-        <dt>Description</dt>  <dd th:text="${issue.description}"></dd>
-        <dt>Priority</dt>     <dd th:text="${issue.priority}"></dd>
-        <dt>Assignee</dt>     <dd th:text="${issue.assignee ?: 'Unassigned'}"></dd>
-        <dt>Deadline</dt>     <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
-        <dt>Status</dt>       <dd th:text="${issue.status}"></dd>
-        <dt>Created</dt>      <dd th:text="${issue.createdAt}"></dd>
-        <dt>Last updated</dt> <dd th:text="${issue.updatedAt}"></dd>
+        <dt>Request ID</dt>
+        <dd th:text="${issue.id}"></dd>
+        <dt>Type</dt>
+        <dd th:text="${issue.type}"></dd>
+        <dt>Client</dt>
+        <dd th:text="${issue.project.client.name}"></dd>
+        <dt>Project</dt>
+        <dd th:text="${issue.project.name}"></dd>
+        <dt>Description</dt>
+        <dd th:text="${issue.description}"></dd>
+        <dt>Priority</dt>
+        <dd th:text="${issue.priority}"></dd>
+        <dt>Assignee</dt>
+        <dd th:text="${issue.assignee ?: 'Unassigned'}"></dd>
+        <dt>Deadline</dt>
+        <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
+        <dt>Status</dt>
+        <dd th:text="${issue.status}"></dd>
+        <dt>Created</dt>
+        <dd th:text="${issue.createdAt}"></dd>
+        <dt>Last updated</dt>
+        <dd th:text="${issue.updatedAt}"></dd>
     </dl>
+    
+    <h2>Change status</h2>
+    <form th:action="@{/issues/{id}/status(id=${issue.id})}" method="post">
+        <p th:if="${statusError}" th:text="${statusError}" role="alert"></p>
+
+        <p>
+            <label for="newStatus">Next status</label>
+            <select id="newStatus" name="newStatus" required>
+                <option value="">Choose a status</option>
+                <option th:each="status : ${allowedStatuses}" th:value="${status}" th:text="${status}"
+                    th:selected="${status == selectedStatus}">
+                </option>
+            </select>
+        </p>
+
+        <p>
+            <label for="note">Note (required when completing or reopening)</label>
+            <textarea id="note" name="note" th:text="${enteredNote}"></textarea>
+        </p>
+
+        <button type="submit">Save status</button>
+    </form>
 
     <h2>Status history</h2>
     <ul>
         <li th:each="change : ${issue.statusHistory}">
             <span th:text="${change.changedAt()}"></span>
-            <span th:if="${change.previousStatus() != null}"
-                  th:text="|${change.previousStatus()} →|"></span>
+            <span th:if="${change.previousStatus() != null}" th:text="|${change.previousStatus()} →|"></span>
             <strong th:text="${change.newStatus()}"></strong>
             <span th:if="${change.note() != null}" th:text="${change.note()}"></span>
         </li>
@@ -35,4 +69,5 @@
 
     <a th:href="@{/issues/new}">Create another change request</a>
 </body>
+
 </html>

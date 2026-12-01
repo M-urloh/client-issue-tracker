@@ -56,6 +56,13 @@ public class Issue {
         return List.copyOf(statusHistory);
     }
 
+    public void recordStatusChange(Status newStatus, String note) {
+        LocalDateTime changedAt = LocalDateTime.now();
+        statusHistory.add(new StatusChange(this.status, newStatus, changedAt, note));
+        this.status = newStatus;
+        this.updatedAt = changedAt;
+    }
+
     public long getId() {
         return id;
     }

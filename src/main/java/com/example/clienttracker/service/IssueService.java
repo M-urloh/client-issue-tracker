@@ -66,4 +66,33 @@ public class IssueService {
         }
         throw new IllegalArgumentException("The selected request could not be found.");
     }
+
+    public List<Issue.Status> getAllowedNextStatuses(Issue issue) {
+        return switch (issue.getStatus()) {
+            case OPEN -> List.of(Issue.Status.IN_DEVELOPMENT);
+            case IN_DEVELOPMENT -> List.of(Issue.Status.IN_TESTING);
+            case IN_TESTING -> List.of(Issue.Status.IN_DEVELOPMENT, Issue.Status.COMPLETED);
+            case COMPLETED -> List.of(Issue.Status.OPEN);
+        };
+    }
+
+    public synchronized void changeStatus(long id, Issue.Status newStatus, String note) {
+        Issue issue = findById(id);
+
+        if (newStatus == null || !getAllowedNextStatuses(issue).contains(newStatus)) {
+            throw new IllegalArgumentException("Choose an allowed next status.");
+        }
+
+        String cleanNote = note == null ? "" : note.strip();
+
+        if (newStatus == Issue.Status.COMPLETED && cleanNote.isEmpty()) {
+            throw new IllegalArgumentException("Enter a testing note to complete the request.");
+        }
+
+        if (issue.getStatus() == Issue.Status.COMPLETED && cleanNote.isEmpty()) {
+            throw new IllegalArgumentException("Enter a reason to reopen the request.");
+        }
+
+        issue.recordStatusChange(newStatus, cleanNote.isEmpty() ? null : cleanNote);
+    }
 }

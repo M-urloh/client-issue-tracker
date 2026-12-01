@@ -65,10 +65,28 @@ public class IssueController {
     @GetMapping("/issues/{id}")
     public String showIssueDetails(@PathVariable("id") long id, Model model) {
         try {
-            model.addAttribute("issue", issueService.findById(id));
+            Issue issue = issueService.findById(id);
+            model.addAttribute("issue", issue);
+            model.addAttribute("allowedStatuses", issueService.getAllowedNextStatuses(issue));
             return "issue-details";
         } catch (IllegalArgumentException error) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, error.getMessage(), error);
+        }
+    }
+
+    @PostMapping("/issues/{id}/status")
+    public String changeIssueStatus(@PathVariable("id") long id,
+            @RequestParam(name = "newStatus", required = false) Issue.Status newStatus,
+            @RequestParam(name = "note", defaultValue = "") String note,
+            Model model) {
+        try {
+            issueService.changeStatus(id, newStatus, note);
+            return "redirect:/issues/" + id;
+        } catch (IllegalArgumentException error) {
+            model.addAttribute("statusError", error.getMessage());
+            model.addAttribute("selectedStatus", newStatus);
+            model.addAttribute("enteredNote", note);
+            return showIssueDetails(id, model);
         }
     }
 }
