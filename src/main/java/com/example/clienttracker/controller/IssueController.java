@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.LocalDateTime;
 
 @Controller
 public class IssueController {
@@ -45,15 +46,22 @@ public class IssueController {
             @RequestParam("priority") Issue.Priority priority,
             @RequestParam(name = "assignee", required = false) String assignee,
             @RequestParam(name = "deadline", required = false) LocalDate deadline,
+            @RequestParam(name = "type", defaultValue = "CHANGE_REQUEST") Issue.Type type,
+            @RequestParam(name = "incidentStart", required = false) LocalDateTime incidentStart,
+            @RequestParam(name = "impactSummary", required = false) String impactSummary,
             @RequestParam Map<String, String> entered,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
-            Issue issue = issueService.addChangeRequest(projectId, title, description,
-                    priority, assignee, deadline);
+            Issue issue = switch (type) {
+                case CHANGE_REQUEST -> issueService.addChangeRequest(
+                        projectId, title, description, priority, assignee, deadline);
+                case INCIDENT -> issueService.addIncident(
+                        projectId, title, description, priority, assignee, incidentStart, impactSummary);
+                case CVE_TASK -> throw new IllegalArgumentException("Choose a supported issue type.");
+            };
 
-            redirectAttributes.addFlashAttribute("success",
-                    "Created change request: " + issue.getTitle());
+            redirectAttributes.addFlashAttribute("success", "Created: " + issue.getTitle());
             return "redirect:/issues/" + issue.getId();
         } catch (IllegalArgumentException error) {
             model.addAttribute("error", error.getMessage());

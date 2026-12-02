@@ -3,20 +3,30 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>New change request</title>
+    <title>New issue</title>
 </head>
 
 <body>
-    <h1>New change request</h1>
+    <h1>New issue</h1>
     <p th:if="${success}" th:text="${success}" role="status"></p>
     <p th:if="${error}" th:text="${error}" role="alert"></p>
 
     <p th:if="${#lists.isEmpty(projects)}">
-        You need an active project to register a change request.
+        You need an active project to register an issue.
         <a th:href="@{/projects}">Go to projects</a>
     </p>
 
     <form th:unless="${#lists.isEmpty(projects)}" th:action="@{/issues}" method="post">
+        <p>
+            <label for="type">Issue type</label>
+            <select id="type" name="type">
+                <option value="CHANGE_REQUEST">Change request</option>
+                <option value="INCIDENT" th:selected="${entered != null and entered['type'] == 'INCIDENT'}">
+                    Incident
+                </option>
+            </select>
+        </p>
+
         <p>
             <label for="projectId">Project</label>
             <select id="projectId" name="projectId" required>
@@ -59,13 +69,51 @@
             </select>
         </p>
 
-        <p>
+        <p id="deadlineFields">
             <label for="deadline">Deadline (optional)</label>
             <input id="deadline" name="deadline" type="date" th:value="${entered != null ? entered['deadline'] : ''}">
         </p>
 
-        <button type="submit">Create change request</button>
+        <fieldset id="incidentFields" hidden disabled>
+            <legend>Incident details</legend>
+
+            <p>
+                <label for="incidentStart">When did the disruption begin?</label>
+                <input id="incidentStart" name="incidentStart" type="datetime-local" required
+                    th:value="${entered != null ? entered['incidentStart'] : ''}">
+            </p>
+
+            <p>
+                <label for="impactSummary">How were users affected?</label>
+                <textarea id="impactSummary" name="impactSummary" required
+                    th:text="${entered != null ? entered['impactSummary'] : ''}"></textarea>
+            </p>
+        </fieldset>
+
+        <button type="submit">Create issue</button>
     </form>
+
+    <script>
+        const typeSelect = document.getElementById("type");
+
+        if (typeSelect) {
+            const incidentFields = document.getElementById("incidentFields");
+            const deadlineFields = document.getElementById("deadlineFields");
+            const deadlineInput = document.getElementById("deadline");
+
+            function updateFields() {
+                const isIncident = typeSelect.value === "INCIDENT";
+                incidentFields.hidden = !isIncident;
+                incidentFields.disabled = !isIncident;
+                deadlineFields.hidden = isIncident;
+                deadlineInput.disabled = isIncident;
+            }
+
+            typeSelect.addEventListener("change", updateFields);
+            updateFields();
+        }
+    </script>
+
 </body>
 
 </html>

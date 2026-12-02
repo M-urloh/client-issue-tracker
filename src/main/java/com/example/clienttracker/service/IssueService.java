@@ -4,6 +4,7 @@ import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Project;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,29 +23,57 @@ public class IssueService {
     public synchronized Issue addChangeRequest(long projectId, String title,
             String description, Issue.Priority priority, String assignee,
             LocalDate deadline) {
-
         Project project = projectService.requireActiveProject(projectId);
+        String cleanTitle = requireText(title, "Enter a title.");
+        String cleanDescription = requireText(description, "Enter a description.");
+        String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Enter a title.");
+        Issue issue = new Issue(nextId, project, cleanTitle, cleanDescription,
+                priority, selectedAssignee, deadline);
+        return saveNewIssue(issue);
+    }
+
+    public synchronized Issue addIncident(long projectId, String title,
+            String description, Issue.Priority priority, String assignee,
+            LocalDateTime incidentStart, String impactSummary) {
+        Project project = projectService.requireActiveProject(projectId);
+        String cleanTitle = requireText(title, "Enter a title.");
+        String cleanDescription = requireText(description, "Enter a description.");
+        String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
+
+        if (incidentStart == null) {
+            throw new IllegalArgumentException("Enter the incident start time.");
         }
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("Enter a description.");
+        String cleanImpact = requireText(impactSummary, "Describe how users were affected.");
+
+        Issue issue = Issue.createIncident(nextId, project, cleanTitle, cleanDescription,
+                priority, selectedAssignee, incidentStart, cleanImpact);
+        return saveNewIssue(issue);
+    }
+
+    private String requireText(String value, String errorMessage) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(errorMessage);
         }
+        return value.strip();
+    }
+
+    private String validatePriorityAndAssignee(Issue.Priority priority, String assignee) {
         if (priority == null) {
             throw new IllegalArgumentException("Choose a priority.");
         }
-
-        String selectedAssignee = null;
-        if (assignee != null && !assignee.isBlank()) {
-            selectedAssignee = assignee.strip();
-            if (!teamMembers.contains(selectedAssignee)) {
-                throw new IllegalArgumentException("Choose a team member from the list.");
-            }
+        if (assignee == null || assignee.isBlank()) {
+            return null;
         }
 
-        Issue issue = new Issue(nextId, project, title.strip(), description.strip(),
-                priority, selectedAssignee, deadline);
+        String selectedAssignee = assignee.strip();
+        if (!teamMembers.contains(selectedAssignee)) {
+            throw new IllegalArgumentException("Choose a team member from the list.");
+        }
+        return selectedAssignee;
+    }
+
+    private Issue saveNewIssue(Issue issue) {
         issues.add(issue);
         nextId++;
         return issue;
@@ -73,6 +102,9 @@ public class IssueService {
             case IN_DEVELOPMENT -> List.of(Issue.Status.IN_TESTING);
             case IN_TESTING -> List.of(Issue.Status.IN_DEVELOPMENT, Issue.Status.COMPLETED);
             case COMPLETED -> List.of(Issue.Status.OPEN);
+            case REGISTERED -> List.of(Issue.Status.INVESTIGATING);
+            case INVESTIGATING -> List.of(Issue.Status.RESOLVED);
+            case RESOLVED -> List.of(Issue.Status.INVESTIGATING);
         };
     }
 
