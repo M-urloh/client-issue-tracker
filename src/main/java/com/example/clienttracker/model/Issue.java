@@ -15,7 +15,8 @@ public class Issue {
     }
 
     public enum Status {
-        OPEN, IN_DEVELOPMENT, IN_TESTING, COMPLETED
+        OPEN, IN_DEVELOPMENT, IN_TESTING, COMPLETED,
+        REGISTERED, INVESTIGATING, RESOLVED
     }
 
     public record StatusChange(Status previousStatus, Status newStatus,
@@ -32,24 +33,42 @@ public class Issue {
     private final Priority priority;
     private final String assignee;
     private final LocalDate deadline;
+    private final LocalDateTime incidentStart;
+    private final String impactSummary;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Status status;
 
     public Issue(long id, Project project, String title, String description,
             Priority priority, String assignee, LocalDate deadline) {
+        this(id, project, Type.CHANGE_REQUEST, Status.OPEN, title, description,
+                priority, assignee, deadline, null, null);
+    }
+
+    public static Issue createIncident(long id, Project project, String title,
+            String description, Priority priority, String assignee,
+            LocalDateTime incidentStart, String impactSummary) {
+        return new Issue(id, project, Type.INCIDENT, Status.REGISTERED, title, description,
+                priority, assignee, null, incidentStart, impactSummary);
+    }
+
+    private Issue(long id, Project project, Type type, Status initialStatus,
+            String title, String description, Priority priority, String assignee,
+            LocalDate deadline, LocalDateTime incidentStart, String impactSummary) {
         this.id = id;
         this.project = project;
-        this.type = Type.CHANGE_REQUEST;
+        this.type = type;
         this.title = title;
         this.description = description;
         this.priority = priority;
         this.assignee = assignee;
         this.deadline = deadline;
+        this.incidentStart = incidentStart;
+        this.impactSummary = impactSummary;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
-        this.status = Status.OPEN;
-        statusHistory.add(new StatusChange(null, this.status, this.createdAt, null));
+        this.status = initialStatus;
+        statusHistory.add(new StatusChange(null, initialStatus, this.createdAt, null));
     }
 
     public List<StatusChange> getStatusHistory() {
@@ -93,6 +112,14 @@ public class Issue {
 
     public LocalDate getDeadline() {
         return deadline;
+    }
+
+    public LocalDateTime getIncidentStart() {
+        return incidentStart;
+    }
+
+    public String getImpactSummary() {
+        return impactSummary;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -25,8 +25,17 @@
         <dd th:text="${issue.priority}"></dd>
         <dt>Assignee</dt>
         <dd th:text="${issue.assignee ?: 'Unassigned'}"></dd>
-        <dt>Deadline</dt>
-        <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
+        <th:block th:if="${issue.type.name() == 'CHANGE_REQUEST'}">
+            <dt>Deadline</dt>
+            <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
+        </th:block>
+
+        <th:block th:if="${issue.type.name() == 'INCIDENT'}">
+            <dt>Incident start</dt>
+            <dd th:text="${issue.incidentStart}"></dd>
+            <dt>Impact on users</dt>
+            <dd th:text="${issue.impactSummary}"></dd>
+        </th:block>
         <dt>Status</dt>
         <dd th:text="${issue.status}"></dd>
         <dt>Created</dt>
@@ -34,7 +43,7 @@
         <dt>Last updated</dt>
         <dd th:text="${issue.updatedAt}"></dd>
     </dl>
-    
+
     <h2>Change status</h2>
     <form th:action="@{/issues/{id}/status(id=${issue.id})}" method="post">
         <p th:if="${statusError}" th:text="${statusError}" role="alert"></p>
