@@ -86,14 +86,16 @@ public class IssueController {
     public String changeIssueStatus(@PathVariable("id") long id,
             @RequestParam(name = "newStatus", required = false) Issue.Status newStatus,
             @RequestParam(name = "note", defaultValue = "") String note,
+            @RequestParam(name = "restoredAt", required = false) LocalDateTime restoredAt,
             Model model) {
         try {
-            issueService.changeStatus(id, newStatus, note);
+            issueService.changeStatus(id, newStatus, note, restoredAt);
             return "redirect:/issues/" + id;
         } catch (IllegalArgumentException error) {
             model.addAttribute("statusError", error.getMessage());
             model.addAttribute("selectedStatus", newStatus);
             model.addAttribute("enteredNote", note);
+            model.addAttribute("enteredRestoredAt", restoredAt);
             return showIssueDetails(id, model);
         }
     }

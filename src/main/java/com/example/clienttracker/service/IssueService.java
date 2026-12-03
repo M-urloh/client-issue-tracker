@@ -108,7 +108,12 @@ public class IssueService {
         };
     }
 
-    public synchronized void changeStatus(long id, Issue.Status newStatus, String note) {
+    public void changeStatus(long id, Issue.Status newStatus, String note) {
+        changeStatus(id, newStatus, note, null);
+    }
+
+    public synchronized void changeStatus(long id, Issue.Status newStatus,
+            String note, LocalDateTime restoredAt) {
         Issue issue = findById(id);
 
         if (newStatus == null || !getAllowedNextStatuses(issue).contains(newStatus)) {
@@ -116,15 +121,33 @@ public class IssueService {
         }
 
         String cleanNote = note == null ? "" : note.strip();
+        LocalDateTime confirmedRestoration = null;
 
-        if (newStatus == Issue.Status.COMPLETED && cleanNote.isEmpty()) {
-            throw new IllegalArgumentException("Enter a testing note to complete the request.");
+        if (newStatus == Issue.Status.RESOLVED) {
+            if (restoredAt == null) {
+                throw new IllegalArgumentException("Enter the time service was restored.");
+            }
+            if (restoredAt.isBefore(issue.getIncidentStart())) {
+                throw new IllegalArgumentException(
+                        "Restoration time must be at or after the incident start.");
+            }
+            cleanNote = requireText(cleanNote, "Enter a short resolution note.");
+            confirmedRestoration = restoredAt;
         }
 
-        if (issue.getStatus() == Issue.Status.COMPLETED && cleanNote.isEmpty()) {
-            throw new IllegalArgumentException("Enter a reason to reopen the request.");
+        if (issue.getStatus() == Issue.Status.RESOLVED) {
+            cleanNote = requireText(cleanNote, "Enter a reason to reopen the incident.");
         }
 
-        issue.recordStatusChange(newStatus, cleanNote.isEmpty() ? null : cleanNote);
+        if (newStatus == Issue.Status.COMPLETED) {
+            cleanNote = requireText(cleanNote, "Enter a testing note to complete the request.");
+        }
+
+        if (issue.getStatus() == Issue.Status.COMPLETED) {
+            cleanNote = requireText(cleanNote, "Enter a reason to reopen the request.");
+        }
+
+        issue.recordStatusChange(newStatus, cleanNote.isEmpty() ? null : cleanNote,
+                confirmedRestoration);
     }
 }
