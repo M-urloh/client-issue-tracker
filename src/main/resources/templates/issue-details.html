@@ -35,6 +35,8 @@
             <dd th:text="${issue.incidentStart}"></dd>
             <dt>Impact on users</dt>
             <dd th:text="${issue.impactSummary}"></dd>
+            <dt>Service restored at</dt>
+            <dd th:text="${issue.restoredAt ?: 'Awaiting restoration'}"></dd>
         </th:block>
         <dt>Status</dt>
         <dd th:text="${issue.status}"></dd>
@@ -58,8 +60,13 @@
             </select>
         </p>
 
+        <p th:if="${issue.type.name() == 'INCIDENT' and issue.status.name() == 'INVESTIGATING'}">
+            <label for="restoredAt">When was service restored?</label>
+            <input id="restoredAt" name="restoredAt" type="datetime-local" th:value="${enteredRestoredAt}" required>
+        </p>
+
         <p>
-            <label for="note">Note (required when completing or reopening)</label>
+            <label for="note">Note (required to resolve, complete, or reopen)</label>
             <textarea id="note" name="note" th:text="${enteredNote}"></textarea>
         </p>
 
@@ -73,6 +80,7 @@
             <span th:if="${change.previousStatus() != null}" th:text="|${change.previousStatus()} →|"></span>
             <strong th:text="${change.newStatus()}"></strong>
             <span th:if="${change.note() != null}" th:text="${change.note()}"></span>
+            <span th:if="${change.restoredAt() != null}" th:text="|Service restored at ${change.restoredAt()}|"></span>
         </li>
     </ul>
 

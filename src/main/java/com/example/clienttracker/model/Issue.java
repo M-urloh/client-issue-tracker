@@ -20,7 +20,8 @@ public class Issue {
     }
 
     public record StatusChange(Status previousStatus, Status newStatus,
-            LocalDateTime changedAt, String note) {
+            LocalDateTime changedAt, String note,
+            LocalDateTime restoredAt) {
     }
 
     private final List<StatusChange> statusHistory = new ArrayList<>();
@@ -34,6 +35,7 @@ public class Issue {
     private final String assignee;
     private final LocalDate deadline;
     private final LocalDateTime incidentStart;
+    private LocalDateTime restoredAt;
     private final String impactSummary;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -68,7 +70,7 @@ public class Issue {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
         this.status = initialStatus;
-        statusHistory.add(new StatusChange(null, initialStatus, this.createdAt, null));
+        statusHistory.add(new StatusChange(null, initialStatus, this.createdAt, null, null));
     }
 
     public List<StatusChange> getStatusHistory() {
@@ -76,10 +78,19 @@ public class Issue {
     }
 
     public void recordStatusChange(Status newStatus, String note) {
+        recordStatusChange(newStatus, note, null);
+    }
+
+    public void recordStatusChange(Status newStatus, String note,
+            LocalDateTime restoredAt) {
         LocalDateTime changedAt = LocalDateTime.now();
-        statusHistory.add(new StatusChange(this.status, newStatus, changedAt, note));
+
+        statusHistory.add(new StatusChange(this.status, newStatus, changedAt,
+                note, restoredAt));
+
         this.status = newStatus;
         this.updatedAt = changedAt;
+        this.restoredAt = restoredAt;
     }
 
     public long getId() {
@@ -116,6 +127,10 @@ public class Issue {
 
     public LocalDateTime getIncidentStart() {
         return incidentStart;
+    }
+
+    public LocalDateTime getRestoredAt() {
+        return restoredAt;
     }
 
     public String getImpactSummary() {
