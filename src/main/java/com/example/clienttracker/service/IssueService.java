@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
 
 @Service
 public class IssueService {
@@ -85,6 +86,17 @@ public class IssueService {
 
     public synchronized List<Issue> getIssues() {
         return List.copyOf(issues);
+    }
+
+    public synchronized List<Issue> getWorkQueue(Issue.Type type, Long projectId) {
+        return issues.stream()
+                .filter(issue -> issue.getStatus() != Issue.Status.COMPLETED)
+                .filter(issue -> issue.getStatus() != Issue.Status.RESOLVED)
+                .filter(issue -> type == null || issue.getType() == type)
+                .filter(issue -> projectId == null || issue.getProject().getId() == projectId)
+                .sorted(Comparator.comparing(Issue::getUpdatedAt).reversed()
+                        .thenComparingLong(Issue::getId))
+                .toList();
     }
 
     public synchronized Issue findById(long id) {
