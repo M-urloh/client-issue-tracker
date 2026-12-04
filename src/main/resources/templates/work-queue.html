@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Work queue</title>
+</head>
+<body>
+    <h1>Work queue</h1>
+    <p><a th:href="@{/issues/new}">Create an issue</a></p>
+
+    <form th:action="@{/issues}" method="get">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+            <option value="">All types</option>
+            <option th:each="type : ${types}"
+                    th:value="${type}"
+                    th:text="${type}"
+                    th:selected="${type == selectedType}"></option>
+        </select>
+
+        <label for="projectId">Project</label>
+        <select id="projectId" name="projectId">
+            <option value="">All projects</option>
+            <option th:each="project : ${projects}"
+                    th:value="${project.id}"
+                    th:text="|${project.client.name} — ${project.name}|"
+                    th:selected="${project.id == selectedProjectId}"></option>
+        </select>
+
+        <button type="submit">Apply filters</button>
+        <a th:href="@{/issues}">Clear filters</a>
+    </form>
+
+    <p th:if="${#lists.isEmpty(issues)}">No open issues match these filters.</p>
+
+    <table th:unless="${#lists.isEmpty(issues)}">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Client</th>
+                <th>Project</th>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assignee</th>
+                <th>Last updated</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="issue : ${issues}">
+                <td th:text="${issue.id}"></td>
+                <td th:text="${issue.type}"></td>
+                <td th:text="${issue.project.client.name}"></td>
+                <td th:text="${issue.project.name}"></td>
+                <td>
+                    <a th:href="@{/issues/{id}(id=${issue.id})}"
+                       th:text="${issue.title}"></a>
+                </td>
+                <td th:text="${issue.priority}"></td>
+                <td th:text="${issue.status}"></td>
+                <td th:text="${issue.assignee ?: 'Unassigned'}"></td>
+                <td th:text="${issue.updatedAt}"></td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>

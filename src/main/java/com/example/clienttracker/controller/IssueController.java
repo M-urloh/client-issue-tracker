@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.List;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -37,6 +38,20 @@ public class IssueController {
         model.addAttribute("priorities", Issue.Priority.values());
         model.addAttribute("teamMembers", issueService.getTeamMembers());
         return "new-issue";
+    }
+
+    @GetMapping("/issues")
+    public String showWorkQueue(
+            @RequestParam(name = "type", required = false) Issue.Type type,
+            @RequestParam(name = "projectId", required = false) Long projectId,
+            Model model) {
+
+        model.addAttribute("issues", issueService.getWorkQueue(type, projectId));
+        model.addAttribute("types", List.of(Issue.Type.CHANGE_REQUEST, Issue.Type.INCIDENT));
+        model.addAttribute("projects", projectService.getProjects());
+        model.addAttribute("selectedType", type);
+        model.addAttribute("selectedProjectId", projectId);
+        return "work-queue";
     }
 
     @PostMapping("/issues")
