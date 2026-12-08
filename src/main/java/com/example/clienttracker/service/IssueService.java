@@ -88,12 +88,20 @@ public class IssueService {
         return List.copyOf(issues);
     }
 
-    public synchronized List<Issue> getWorkQueue(Issue.Type type, Long projectId) {
+    public synchronized List<Issue> getWorkQueue(Issue.Type type, Long projectId,
+            Issue.Status status, String assignee) {
         return issues.stream()
-                .filter(issue -> issue.getStatus() != Issue.Status.COMPLETED)
-                .filter(issue -> issue.getStatus() != Issue.Status.RESOLVED)
+                .filter(issue -> {
+                    if (status != null) {
+                        return issue.getStatus() == status;
+                    }
+                    return issue.getStatus() != Issue.Status.COMPLETED
+                            && issue.getStatus() != Issue.Status.RESOLVED;
+                })
                 .filter(issue -> type == null || issue.getType() == type)
                 .filter(issue -> projectId == null || issue.getProject().getId() == projectId)
+                .filter(issue -> assignee == null || assignee.isBlank()
+                        || assignee.equals(issue.getAssignee()))
                 .sorted(Comparator.comparing(Issue::getUpdatedAt).reversed()
                         .thenComparingLong(Issue::getId))
                 .toList();
