@@ -44,13 +44,19 @@ public class IssueController {
     public String showWorkQueue(
             @RequestParam(name = "type", required = false) Issue.Type type,
             @RequestParam(name = "projectId", required = false) Long projectId,
+            @RequestParam(name = "status", required = false) Issue.Status status,
+            @RequestParam(name = "assignee", required = false) String assignee,
             Model model) {
 
-        model.addAttribute("issues", issueService.getWorkQueue(type, projectId));
+        model.addAttribute("issues", issueService.getWorkQueue(type, projectId, status, assignee));
         model.addAttribute("types", List.of(Issue.Type.CHANGE_REQUEST, Issue.Type.INCIDENT));
         model.addAttribute("projects", projectService.getProjects());
         model.addAttribute("selectedType", type);
         model.addAttribute("selectedProjectId", projectId);
+        model.addAttribute("statuses", Issue.Status.values());
+        model.addAttribute("teamMembers", issueService.getTeamMembers());
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedAssignee", assignee);
         return "work-queue";
     }
 
