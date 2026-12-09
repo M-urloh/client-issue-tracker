@@ -44,19 +44,30 @@ public class Issue {
     public Issue(long id, Project project, String title, String description,
             Priority priority, String assignee, LocalDate deadline) {
         this(id, project, Type.CHANGE_REQUEST, Status.OPEN, title, description,
-                priority, assignee, deadline, null, null);
+                priority, assignee, deadline, null, null, null);
     }
 
     public static Issue createIncident(long id, Project project, String title,
             String description, Priority priority, String assignee,
             LocalDateTime incidentStart, String impactSummary) {
         return new Issue(id, project, Type.INCIDENT, Status.REGISTERED, title, description,
-                priority, assignee, null, incidentStart, impactSummary);
+                priority, assignee, null, incidentStart, impactSummary, null);
+    }
+
+    public static Issue createCveTask(long id, Project project, String title,
+            String description, Priority priority,
+            String assignee, CveDetails cveDetails) {
+        return new Issue(id, project, Type.CVE_TASK, Status.REGISTERED, title,
+                description, priority, assignee, null, null, null, cveDetails);
+    }
+
+    public CveDetails getCveDetails() {
+        return cveDetails;
     }
 
     private Issue(long id, Project project, Type type, Status initialStatus,
             String title, String description, Priority priority, String assignee,
-            LocalDate deadline, LocalDateTime incidentStart, String impactSummary) {
+            LocalDate deadline, LocalDateTime incidentStart, String impactSummary, CveDetails cveDetails) {
         this.id = id;
         this.project = project;
         this.type = type;
@@ -67,6 +78,7 @@ public class Issue {
         this.deadline = deadline;
         this.incidentStart = incidentStart;
         this.impactSummary = impactSummary;
+        this.cveDetails = cveDetails;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
         this.status = initialStatus;
@@ -92,6 +104,12 @@ public class Issue {
         this.updatedAt = changedAt;
         this.restoredAt = restoredAt;
     }
+
+    public record CveDetails(String cveId, String component, String affectedVersion,
+            String advisoryLink) {
+    }
+
+    private final CveDetails cveDetails;
 
     public long getId() {
         return id;

@@ -24,6 +24,9 @@
                 <option value="INCIDENT" th:selected="${entered != null and entered['type'] == 'INCIDENT'}">
                     Incident
                 </option>
+                <option value="CVE_TASK" th:selected="${entered != null and entered['type'] == 'CVE_TASK'}">
+                    CVE remediation task
+                </option>
             </select>
         </p>
 
@@ -90,6 +93,31 @@
             </p>
         </fieldset>
 
+        <fieldset id="cveFields" hidden disabled>
+            <legend>CVE details</legend>
+
+            <p>
+                <label for="cveId">CVE ID</label>
+                <input id="cveId" name="cveId" type="text" required placeholder="CVE-YYYY-NNNN"
+                    th:value="${entered != null ? entered['cveId'] : ''}">
+            </p>
+            <p>
+                <label for="component">Component</label>
+                <input id="component" name="component" type="text" required
+                    th:value="${entered != null ? entered['component'] : ''}">
+            </p>
+            <p>
+                <label for="affectedVersion">Affected version</label>
+                <input id="affectedVersion" name="affectedVersion" type="text" required
+                    th:value="${entered != null ? entered['affectedVersion'] : ''}">
+            </p>
+            <p>
+                <label for="advisoryLink">Advisory link (optional)</label>
+                <input id="advisoryLink" name="advisoryLink" type="url"
+                    th:value="${entered != null ? entered['advisoryLink'] : ''}">
+            </p>
+        </fieldset>
+
         <button type="submit">Create issue</button>
     </form>
 
@@ -97,16 +125,24 @@
         const typeSelect = document.getElementById("type");
 
         if (typeSelect) {
+            const cveFields = document.getElementById("cveFields");
             const incidentFields = document.getElementById("incidentFields");
             const deadlineFields = document.getElementById("deadlineFields");
             const deadlineInput = document.getElementById("deadline");
 
             function updateFields() {
+                const isChangeRequest = typeSelect.value === "CHANGE_REQUEST";
                 const isIncident = typeSelect.value === "INCIDENT";
+                const isCve = typeSelect.value === "CVE_TASK";
+
+                deadlineFields.hidden = !isChangeRequest;
+                deadlineInput.disabled = !isChangeRequest;
+
                 incidentFields.hidden = !isIncident;
                 incidentFields.disabled = !isIncident;
-                deadlineFields.hidden = isIncident;
-                deadlineInput.disabled = isIncident;
+
+                cveFields.hidden = !isCve;
+                cveFields.disabled = !isCve;
             }
 
             typeSelect.addEventListener("change", updateFields);
