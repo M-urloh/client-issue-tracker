@@ -49,7 +49,7 @@ public class IssueController {
             Model model) {
 
         model.addAttribute("issues", issueService.getWorkQueue(type, projectId, status, assignee));
-        model.addAttribute("types", List.of(Issue.Type.CHANGE_REQUEST, Issue.Type.INCIDENT));
+        model.addAttribute("types", Issue.Type.values());
         model.addAttribute("projects", projectService.getProjects());
         model.addAttribute("selectedType", type);
         model.addAttribute("selectedProjectId", projectId);
@@ -79,7 +79,10 @@ public class IssueController {
                         projectId, title, description, priority, assignee, deadline);
                 case INCIDENT -> issueService.addIncident(
                         projectId, title, description, priority, assignee, incidentStart, impactSummary);
-                case CVE_TASK -> throw new IllegalArgumentException("Choose a supported issue type.");
+                case CVE_TASK -> issueService.addCveTask(
+                        projectId, title, description, priority, assignee,
+                        entered.get("cveId"), entered.get("component"),
+                        entered.get("affectedVersion"), entered.get("advisoryLink"));
             };
 
             redirectAttributes.addFlashAttribute("success", "Created: " + issue.getTitle());

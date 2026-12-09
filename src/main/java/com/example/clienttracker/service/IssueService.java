@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
+import java.util.Locale;
 
 @Service
 public class IssueService {
@@ -52,11 +53,59 @@ public class IssueService {
         return saveNewIssue(issue);
     }
 
+    public synchronized Issue addCveTask(long projectId, String title,
+            String description, Issue.Priority priority, String assignee,
+            String cveId, String component, String affectedVersion, String advisoryLink) {
+        Project project = projectService.requireActiveProject(projectId);
+        String cleanTitle = requireText(title, "Enter a title.");
+        String cleanDescription = requireText(description, "Enter a description.");
+        String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
+
+        String cleanCveId = normalizeCveId(cveId);
+        String cleanComponent = requireText(component, "Enter the component name.");
+        String cleanVersion = requireText(affectedVersion, "Enter the affected version.");
+        String cleanLink = advisoryLink == null || advisoryLink.isBlank()
+                ? null
+                : advisoryLink.strip();
+
+        for (Issue existing : issues) {
+            if (existing.getType() != Issue.Type.CVE_TASK
+                    || existing.getProject().getId() != projectId) {
+                continue;
+            }
+
+            Issue.CveDetails details = existing.getCveDetails();
+            if (details.cveId().equals(cleanCveId)
+                    && details.component().equalsIgnoreCase(cleanComponent)) {
+                throw new IllegalArgumentException(
+                        "This CVE is already registered for this project and component.");
+            }
+        }
+
+        Issue.CveDetails details = new Issue.CveDetails(
+                cleanCveId, cleanComponent, cleanVersion, cleanLink);
+        Issue issue = Issue.createCveTask(nextId, project, cleanTitle,
+                cleanDescription, priority, selectedAssignee, details);
+        return saveNewIssue(issue);
+    }
+
     private String requireText(String value, String errorMessage) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(errorMessage);
         }
         return value.strip();
+    }
+
+    private String normalizeCveId(String value) {
+        String cveId = requireText(value, "Enter a CVE ID.")
+                .toUpperCase(Locale.ROOT);
+
+        if (!cveId.matches("CVE-[0-9]{4}-[0-9]{4,}")) {
+            throw new IllegalArgumentException(
+                    "Use the format CVE-YYYY-NNNN, with at least four digits at the end.");
+        }
+
+        return cveId;
     }
 
     private String validatePriorityAndAssignee(Issue.Priority priority, String assignee) {
@@ -117,6 +166,9 @@ public class IssueService {
     }
 
     public List<Issue.Status> getAllowedNextStatuses(Issue issue) {
+        if (issue.getType() == Issue.Type.CVE_TASK) {
+            return List.of();
+        }
         return switch (issue.getStatus()) {
             case OPEN -> List.of(Issue.Status.IN_DEVELOPMENT);
             case IN_DEVELOPMENT -> List.of(Issue.Status.IN_TESTING);

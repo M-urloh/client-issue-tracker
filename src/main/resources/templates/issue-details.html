@@ -38,6 +38,26 @@
             <dt>Service restored at</dt>
             <dd th:text="${issue.restoredAt ?: 'Awaiting restoration'}"></dd>
         </th:block>
+        <th:block th:if="${issue.type.name() == 'CVE_TASK'}" th:with="cve=${issue.cveDetails}">
+            <dt>CVE ID</dt>
+            <dd th:text="${cve.cveId()}"></dd>
+
+            <dt>Component</dt>
+            <dd th:text="${cve.component()}"></dd>
+
+            <dt>Affected version</dt>
+            <dd th:text="${cve.affectedVersion()}"></dd>
+
+            <th:block th:if="${cve.advisoryLink() != null}" th:with="link=${cve.advisoryLink()}">
+                <dt>Advisory</dt>
+                <dd>
+                    <a th:if="${#strings.startsWithIgnoreCase(link, 'https://') or
+                        #strings.startsWithIgnoreCase(link, 'http://')}" th:href="${link}" th:text="${link}"></a>
+                    <span th:unless="${#strings.startsWithIgnoreCase(link, 'https://') or
+                               #strings.startsWithIgnoreCase(link, 'http://')}" th:text="${link}"></span>
+                </dd>
+            </th:block>
+        </th:block>
         <dt>Status</dt>
         <dd th:text="${issue.status}"></dd>
         <dt>Created</dt>
@@ -46,6 +66,7 @@
         <dd th:text="${issue.updatedAt}"></dd>
     </dl>
 
+    <th:block th:if="${!#lists.isEmpty(allowedStatuses)}"></th:block>
     <h2>Change status</h2>
     <form th:action="@{/issues/{id}/status(id=${issue.id})}" method="post">
         <p th:if="${statusError}" th:text="${statusError}" role="alert"></p>
