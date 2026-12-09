@@ -51,10 +51,10 @@
             <th:block th:if="${cve.advisoryLink() != null}" th:with="link=${cve.advisoryLink()}">
                 <dt>Advisory</dt>
                 <dd>
-                    <a th:if="${#strings.startsWithIgnoreCase(link, 'https://') or
-                        #strings.startsWithIgnoreCase(link, 'http://')}" th:href="${link}" th:text="${link}"></a>
-                    <span th:unless="${#strings.startsWithIgnoreCase(link, 'https://') or
-                               #strings.startsWithIgnoreCase(link, 'http://')}" th:text="${link}"></span>
+                    <a th:if="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
+                        #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:href="${link}" th:text="${link}"></a>
+                    <span th:unless="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
+                               #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:text="${link}"></span>
                 </dd>
             </th:block>
         </th:block>
