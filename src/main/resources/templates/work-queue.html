@@ -25,7 +25,7 @@
                 th:text="|${project.client.name} — ${project.name}|" th:selected="${project.id == selectedProjectId}">
             </option>
         </select>
-        
+
         <label for="status">Status</label>
         <select id="status" name="status">
             <option value="">All open statuses</option>
@@ -44,6 +44,10 @@
         <a th:href="@{/issues}">Clear filters</a>
     </form>
 
+    <p>
+        Matching issues: <strong th:text="${#lists.size(issues)}"></strong>
+    </p>
+    
     <p th:if="${#lists.isEmpty(issues)}">No open issues match these filters.</p>
 
     <table th:unless="${#lists.isEmpty(issues)}">
