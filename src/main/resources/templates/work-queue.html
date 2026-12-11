@@ -9,6 +9,7 @@
 <body>
     <h1>Work queue</h1>
     <p><a th:href="@{/issues/new}">Create an issue</a></p>
+    <p><a th:href="@{/reports/cve}">Open CVE report</a></p>
 
     <form th:action="@{/issues}" method="get">
         <label for="type">Type</label>
@@ -47,7 +48,7 @@
     <p>
         Matching issues: <strong th:text="${#lists.size(issues)}"></strong>
     </p>
-    
+
     <p th:if="${#lists.isEmpty(issues)}">No open issues match these filters.</p>
 
     <table th:unless="${#lists.isEmpty(issues)}">
