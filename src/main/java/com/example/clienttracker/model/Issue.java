@@ -16,7 +16,8 @@ public class Issue {
 
     public enum Status {
         OPEN, IN_DEVELOPMENT, IN_TESTING, COMPLETED,
-        REGISTERED, INVESTIGATING, RESOLVED
+        REGISTERED, INVESTIGATING, RESOLVED,
+        ASSESSED, IN_PROGRESS
     }
 
     public record StatusChange(Status previousStatus, Status newStatus,
@@ -32,8 +33,8 @@ public class Issue {
     private final String title;
     private final String description;
     private final Priority priority;
-    private final String assignee;
-    private final LocalDate deadline;
+    private String assignee;
+    private LocalDate deadline;
     private final LocalDateTime incidentStart;
     private LocalDateTime restoredAt;
     private final String impactSummary;
@@ -141,6 +142,11 @@ public class Issue {
 
     public LocalDate getDeadline() {
         return deadline;
+    }
+
+    public void setAssessmentDetails(String assignee, LocalDate deadline) {
+        this.assignee = assignee;
+        this.deadline = deadline;
     }
 
     public LocalDateTime getIncidentStart() {

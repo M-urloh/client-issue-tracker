@@ -25,7 +25,8 @@
         <dd th:text="${issue.priority}"></dd>
         <dt>Assignee</dt>
         <dd th:text="${issue.assignee ?: 'Unassigned'}"></dd>
-        <th:block th:if="${issue.type.name() == 'CHANGE_REQUEST'}">
+        <th:block th:if="${issue.type.name() == 'CHANGE_REQUEST'
+                   or issue.type.name() == 'CVE_TASK'}">
             <dt>Deadline</dt>
             <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
         </th:block>
@@ -52,7 +53,8 @@
                 <dt>Advisory</dt>
                 <dd>
                     <a th:if="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
-                        #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:href="${link}" th:text="${link}"></a>
+                        #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:href="${link}"
+                        th:text="${link}"></a>
                     <span th:unless="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
                                #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:text="${link}"></span>
                 </dd>
@@ -80,6 +82,29 @@
                 </option>
             </select>
         </p>
+
+        <fieldset th:if="${issue.type.name() == 'CVE_TASK'
+                   and issue.status.name() == 'REGISTERED'}">
+
+            <legend>Assessment details</legend>
+
+            <p>
+                <label for="assignee">Responsible person</label>
+                <select id="assignee" name="assignee" required>
+                    <option value="">Choose a team member</option>
+                    <option th:each="member : ${teamMembers}" th:value="${member}" th:text="${member}" th:selected="${member == (enteredAssignee != null
+                        ? enteredAssignee : issue.assignee)}">
+                    </option>
+                </select>
+            </p>
+
+            <p>
+                <label for="deadline">Deadline</label>
+                <input id="deadline" name="deadline" type="date" th:value="${enteredDeadline != null
+                   ? enteredDeadline : issue.deadline}" required>
+            </p>
+
+        </fieldset>
 
         <p th:if="${issue.type.name() == 'INCIDENT' and issue.status.name() == 'INVESTIGATING'}">
             <label for="restoredAt">When was service restored?</label>

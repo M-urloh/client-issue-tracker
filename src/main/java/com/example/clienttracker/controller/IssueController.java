@@ -1,5 +1,10 @@
 package com.example.clienttracker.controller;
 
+import java.nio.charset.StandardCharsets;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Project;
 import com.example.clienttracker.service.IssueService;
@@ -60,6 +65,59 @@ public class IssueController {
         return "work-queue";
     }
 
+    @GetMapping("/reports/cve")
+    public String showCveReport(Model model) {
+        model.addAttribute("cveTasks", issueService.getOpenCveTasks());
+        model.addAttribute("today", LocalDate.now());
+        return "cve-report";
+    }
+
+    @GetMapping("/reports/cve/export")
+    public ResponseEntity<byte[]> exportCveReport() {
+        StringBuilder csv = new StringBuilder();
+        LocalDate today = LocalDate.now();
+
+        csv.append("Project,CVE ID,Component,Affected version,")
+                .append("Assignee,Priority,Deadline,Status\r\n");
+
+        for (Issue issue : issueService.getOpenCveTasks()) {
+            Issue.CveDetails cve = issue.getCveDetails();
+
+            String deadline = issue.getDeadline() == null
+                    ? "No deadline"
+                    : issue.getDeadline().toString();
+
+            if (issue.getDeadline() != null
+                    && issue.getDeadline().isBefore(today)) {
+                deadline += " (Overdue)";
+            }
+
+            String row = Stream.of(
+                    issue.getProject().getName(),
+                    cve.cveId(),
+                    cve.component(),
+                    cve.affectedVersion(),
+                    issue.getAssignee() == null ? "Unassigned" : issue.getAssignee(),
+                    issue.getPriority().name(),
+                    deadline,
+                    issue.getStatus().name())
+                    .map(this::escapeCsv)
+                    .collect(Collectors.joining(","));
+
+            csv.append(row).append("\r\n");
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"cve-report.csv\"")
+                .header(HttpHeaders.CONTENT_TYPE, "text/csv;charset=UTF-8")
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private String escapeCsv(String value) {
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
     @PostMapping("/issues")
     public String createIssue(@RequestParam("projectId") long projectId,
             @RequestParam("title") String title,
@@ -100,6 +158,7 @@ public class IssueController {
             Issue issue = issueService.findById(id);
             model.addAttribute("issue", issue);
             model.addAttribute("allowedStatuses", issueService.getAllowedNextStatuses(issue));
+            model.addAttribute("teamMembers", issueService.getTeamMembers());
             return "issue-details";
         } catch (IllegalArgumentException error) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, error.getMessage(), error);
@@ -111,15 +170,20 @@ public class IssueController {
             @RequestParam(name = "newStatus", required = false) Issue.Status newStatus,
             @RequestParam(name = "note", defaultValue = "") String note,
             @RequestParam(name = "restoredAt", required = false) LocalDateTime restoredAt,
+            @RequestParam(name = "assignee", required = false) String assignee,
+            @RequestParam(name = "deadline", required = false) LocalDate deadline,
             Model model) {
         try {
-            issueService.changeStatus(id, newStatus, note, restoredAt);
+            issueService.changeStatus(id, newStatus, note, restoredAt,
+                    assignee, deadline);
             return "redirect:/issues/" + id;
         } catch (IllegalArgumentException error) {
             model.addAttribute("statusError", error.getMessage());
             model.addAttribute("selectedStatus", newStatus);
             model.addAttribute("enteredNote", note);
             model.addAttribute("enteredRestoredAt", restoredAt);
+            model.addAttribute("enteredAssignee", assignee);
+            model.addAttribute("enteredDeadline", deadline);
             return showIssueDetails(id, model);
         }
     }

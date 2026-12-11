@@ -156,6 +156,17 @@ public class IssueService {
                 .toList();
     }
 
+    public synchronized List<Issue> getOpenCveTasks() {
+        return issues.stream()
+                .filter(issue -> issue.getType() == Issue.Type.CVE_TASK)
+                .filter(issue -> issue.getStatus() != Issue.Status.COMPLETED)
+                .sorted(Comparator.comparing(
+                        Issue::getDeadline,
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparingLong(Issue::getId))
+                .toList();
+    }
+
     public synchronized Issue findById(long id) {
         for (Issue issue : issues) {
             if (issue.getId() == id) {
@@ -167,8 +178,15 @@ public class IssueService {
 
     public List<Issue.Status> getAllowedNextStatuses(Issue issue) {
         if (issue.getType() == Issue.Type.CVE_TASK) {
-            return List.of();
+            return switch (issue.getStatus()) {
+                case REGISTERED -> List.of(Issue.Status.ASSESSED);
+                case ASSESSED -> List.of(Issue.Status.IN_PROGRESS);
+                case IN_PROGRESS -> List.of(Issue.Status.COMPLETED);
+                case COMPLETED -> List.of(Issue.Status.ASSESSED);
+                default -> List.of();
+            };
         }
+
         return switch (issue.getStatus()) {
             case OPEN -> List.of(Issue.Status.IN_DEVELOPMENT);
             case IN_DEVELOPMENT -> List.of(Issue.Status.IN_TESTING);
@@ -177,15 +195,18 @@ public class IssueService {
             case REGISTERED -> List.of(Issue.Status.INVESTIGATING);
             case INVESTIGATING -> List.of(Issue.Status.RESOLVED);
             case RESOLVED -> List.of(Issue.Status.INVESTIGATING);
+            default -> List.of();
         };
     }
 
-    public void changeStatus(long id, Issue.Status newStatus, String note) {
-        changeStatus(id, newStatus, note, null);
+    public void changeStatus(long id, Issue.Status newStatus,
+            String note, LocalDateTime restoredAt) {
+        changeStatus(id, newStatus, note, restoredAt, null, null);
     }
 
     public synchronized void changeStatus(long id, Issue.Status newStatus,
-            String note, LocalDateTime restoredAt) {
+            String note, LocalDateTime restoredAt,
+            String assignee, LocalDate deadline) {
         Issue issue = findById(id);
 
         if (newStatus == null || !getAllowedNextStatuses(issue).contains(newStatus)) {
@@ -194,6 +215,25 @@ public class IssueService {
 
         String cleanNote = note == null ? "" : note.strip();
         LocalDateTime confirmedRestoration = null;
+
+        if (newStatus == Issue.Status.ASSESSED
+                && issue.getStatus() == Issue.Status.REGISTERED) {
+
+            String selectedAssignee = validatePriorityAndAssignee(
+                    issue.getPriority(), assignee);
+
+            if (selectedAssignee == null) {
+                throw new IllegalArgumentException(
+                        "Assign a team member before assessment.");
+            }
+
+            if (deadline == null) {
+                throw new IllegalArgumentException(
+                        "Enter a deadline before assessment.");
+            }
+
+            issue.setAssessmentDetails(selectedAssignee, deadline);
+        }
 
         if (newStatus == Issue.Status.RESOLVED) {
             if (restoredAt == null) {
@@ -212,11 +252,18 @@ public class IssueService {
         }
 
         if (newStatus == Issue.Status.COMPLETED) {
-            cleanNote = requireText(cleanNote, "Enter a testing note to complete the request.");
+            if (issue.getType() == Issue.Type.CVE_TASK) {
+                cleanNote = requireText(cleanNote,
+                        "Describe the solution and testing results.");
+            } else {
+                cleanNote = requireText(cleanNote,
+                        "Enter a testing note to complete the request.");
+            }
         }
 
         if (issue.getStatus() == Issue.Status.COMPLETED) {
-            cleanNote = requireText(cleanNote, "Enter a reason to reopen the request.");
+            cleanNote = requireText(cleanNote,
+                    "Enter a reason to reopen the issue.");
         }
 
         issue.recordStatusChange(newStatus, cleanNote.isEmpty() ? null : cleanNote,
