@@ -1,15 +1,27 @@
 package com.example.clienttracker.model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "clients")
 public class Client {
-    private final long id;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @Column(nullable = false, unique = true)
     private String name;
 
-    public void setName(String name) {
-        this.name = name;
+    protected Client() {
     }
 
     public Client(long id, String name) {
         this.id = id;
+        this.name = name;
+    }
+
+    public Client(String name) {
         this.name = name;
     }
 
@@ -19,5 +31,9 @@ public class Client {
 
     public String getName() {
         return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
     }
 }

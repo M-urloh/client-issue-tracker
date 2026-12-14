@@ -1,59 +1,63 @@
 package com.example.clienttracker.service;
 
 import com.example.clienttracker.model.Client;
+import com.example.clienttracker.repository.ClientRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ClientService {
-    private final List<Client> clients = new ArrayList<>();
-    private long nextId = 1;
 
-    public synchronized Client addClient(String name) {
-        String cleanName = validateName(name, null);
-        Client client = new Client(nextId, cleanName);
-        clients.add(client);
-        nextId++;
-        return client;
+    private final ClientRepository clientRepository;
+
+    public ClientService(ClientRepository clientRepository) {
+        this.clientRepository = clientRepository;
     }
 
-    public synchronized void renameClient(long id, String name) {
+    @Transactional
+    public Client addClient(String name) {
+        String cleanName = validateName(name);
+
+        if (clientRepository.existsByNameIgnoreCase(cleanName)) {
+            throw new IllegalArgumentException(
+                    "A client with this name already exists.");
+        }
+
+        return clientRepository.save(new Client(cleanName));
+    }
+
+    @Transactional
+    public void renameClient(long id, String name) {
         Client client = findById(id);
-        String cleanName = validateName(name, client);
+        String cleanName = validateName(name);
+
+        if (clientRepository.existsByNameIgnoreCaseAndIdNot(cleanName, id)) {
+            throw new IllegalArgumentException(
+                    "A client with this name already exists.");
+        }
+
         client.setName(cleanName);
+        clientRepository.save(client);
     }
 
-    private String validateName(String name, Client clientBeingEdited) {
+    private String validateName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Enter a client name.");
         }
 
-        String cleanName = name.trim();
-        for (Client existingClient : clients) {
-            if (existingClient == clientBeingEdited) {
-                continue;
-            }
-            if (existingClient.getName().equalsIgnoreCase(cleanName)) {
-                throw new IllegalArgumentException("A client with this name already exists.");
-            }
-        }
-        return cleanName;
+        return name.strip();
     }
 
-    public synchronized List<Client> getClients() {
-        return List.copyOf(clients);
+    public List<Client> getClients() {
+        return clientRepository.findAll(Sort.by("id"));
     }
 
-    public synchronized Client findById(long id) {
-        for (Client client : clients) {
-            if (client.getId() == id) {
-                return client;
-            }
-        }
-
-        throw new IllegalArgumentException("The selected client could not be found.");
+    public Client findById(long id) {
+        return clientRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "The selected client could not be found."));
     }
-
 }
