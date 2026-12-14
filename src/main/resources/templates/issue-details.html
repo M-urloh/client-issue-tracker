@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Change request details</title>
+</head>
+
+<body>
+    <p th:if="${success}" th:text="${success}" role="status"></p>
+    <h1 th:text="${issue.title}"></h1>
+
+    <dl>
+        <dt>Request ID</dt>
+        <dd th:text="${issue.id}"></dd>
+        <dt>Type</dt>
+        <dd th:text="${issue.type}"></dd>
+        <dt>Client</dt>
+        <dd th:text="${issue.project.client.name}"></dd>
+        <dt>Project</dt>
+        <dd th:text="${issue.project.name}"></dd>
+        <dt>Description</dt>
+        <dd th:text="${issue.description}"></dd>
+        <dt>Priority</dt>
+        <dd th:text="${issue.priority}"></dd>
+        <dt>Assignee</dt>
+        <dd th:text="${issue.assignee ?: 'Unassigned'}"></dd>
+        <th:block th:if="${issue.type.name() == 'CHANGE_REQUEST'
+                   or issue.type.name() == 'CVE_TASK'}">
+            <dt>Deadline</dt>
+            <dd th:text="${issue.deadline ?: 'No deadline'}"></dd>
+        </th:block>
+
+        <th:block th:if="${issue.type.name() == 'INCIDENT'}">
+            <dt>Incident start</dt>
+            <dd th:text="${issue.incidentStart}"></dd>
+            <dt>Impact on users</dt>
+            <dd th:text="${issue.impactSummary}"></dd>
+            <dt>Service restored at</dt>
+            <dd th:text="${issue.restoredAt ?: 'Awaiting restoration'}"></dd>
+        </th:block>
+        <th:block th:if="${issue.type.name() == 'CVE_TASK'}" th:with="cve=${issue.cveDetails}">
+            <dt>CVE ID</dt>
+            <dd th:text="${cve.cveId()}"></dd>
+
+            <dt>Component</dt>
+            <dd th:text="${cve.component()}"></dd>
+
+            <dt>Affected version</dt>
+            <dd th:text="${cve.affectedVersion()}"></dd>
+
+            <th:block th:if="${cve.advisoryLink() != null}" th:with="link=${cve.advisoryLink()}">
+                <dt>Advisory</dt>
+                <dd>
+                    <a th:if="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
+                        #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:href="${link}"
+                        th:text="${link}"></a>
+                    <span th:unless="${#strings.startsWith(#strings.toLowerCase(link), 'https://') or
+                               #strings.startsWith(#strings.toLowerCase(link), 'http://')}" th:text="${link}"></span>
+                </dd>
+            </th:block>
+        </th:block>
+        <dt>Status</dt>
+        <dd th:text="${issue.status}"></dd>
+        <dt>Created</dt>
+        <dd th:text="${issue.createdAt}"></dd>
+        <dt>Last updated</dt>
+        <dd th:text="${issue.updatedAt}"></dd>
+    </dl>
+
+    <th:block th:if="${!#lists.isEmpty(allowedStatuses)}"></th:block>
+    <h2>Change status</h2>
+    <form th:action="@{/issues/{id}/status(id=${issue.id})}" method="post">
+        <p th:if="${statusError}" th:text="${statusError}" role="alert"></p>
+
+        <p>
+            <label for="newStatus">Next status</label>
+            <select id="newStatus" name="newStatus" required>
+                <option value="">Choose a status</option>
+                <option th:each="status : ${allowedStatuses}" th:value="${status}" th:text="${status}"
+                    th:selected="${status == selectedStatus}">
+                </option>
+            </select>
+        </p>
+
+        <fieldset th:if="${issue.type.name() == 'CVE_TASK'
+                   and issue.status.name() == 'REGISTERED'}">
+
+            <legend>Assessment details</legend>
+
+            <p>
+                <label for="assignee">Responsible person</label>
+                <select id="assignee" name="assignee" required>
+                    <option value="">Choose a team member</option>
+                    <option th:each="member : ${teamMembers}" th:value="${member}" th:text="${member}" th:selected="${member == (enteredAssignee != null
+                        ? enteredAssignee : issue.assignee)}">
+                    </option>
+                </select>
+            </p>
+
+            <p>
+                <label for="deadline">Deadline</label>
+                <input id="deadline" name="deadline" type="date" th:value="${enteredDeadline != null
+                   ? enteredDeadline : issue.deadline}" required>
+            </p>
+
+        </fieldset>
+
+        <p th:if="${issue.type.name() == 'INCIDENT' and issue.status.name() == 'INVESTIGATING'}">
+            <label for="restoredAt">When was service restored?</label>
+            <input id="restoredAt" name="restoredAt" type="datetime-local" th:value="${enteredRestoredAt}" required>
+        </p>
+
+        <p>
+            <label for="note">Note (required to resolve, complete, or reopen)</label>
+            <textarea id="note" name="note" th:text="${enteredNote}"></textarea>
+        </p>
+
+        <button type="submit">Save status</button>
+    </form>
+
+    <h2>Status history</h2>
+    <ul>
+        <li th:each="change : ${issue.statusHistory}">
+            <span th:text="${change.changedAt()}"></span>
+            <span th:if="${change.previousStatus() != null}" th:text="|${change.previousStatus()} →|"></span>
+            <strong th:text="${change.newStatus()}"></strong>
+            <span th:if="${change.note() != null}" th:text="${change.note()}"></span>
+            <span th:if="${change.restoredAt() != null}" th:text="|Service restored at ${change.restoredAt()}|"></span>
+        </li>
+    </ul>
+
+    <a th:href="@{/issues/new}">Create another change request</a>
+</body>
+
+</html>
