@@ -1,5 +1,7 @@
 package com.example.clienttracker.service;
 
+import com.example.clienttracker.exception.InvalidFieldException;
+import com.example.clienttracker.exception.ObjectNotFoundException;
 import com.example.clienttracker.model.Client;
 import com.example.clienttracker.repository.ClientRepository;
 import org.springframework.data.domain.Sort;
@@ -22,7 +24,7 @@ public class ClientService {
         String cleanName = validateName(name);
 
         if (clientRepository.existsByNameIgnoreCase(cleanName)) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldException("name",
                     "A client with this name already exists.");
         }
 
@@ -35,7 +37,7 @@ public class ClientService {
         String cleanName = validateName(name);
 
         if (clientRepository.existsByNameIgnoreCaseAndIdNot(cleanName, id)) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldException("name",
                     "A client with this name already exists.");
         }
 
@@ -45,7 +47,7 @@ public class ClientService {
 
     private String validateName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Enter a client name.");
+            throw new InvalidFieldException("name", "Enter a client name.");
         }
 
         return name.strip();
@@ -57,7 +59,6 @@ public class ClientService {
 
     public Client findById(long id) {
         return clientRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "The selected client could not be found."));
+                .orElseThrow(() -> new ObjectNotFoundException("Client", id));
     }
 }

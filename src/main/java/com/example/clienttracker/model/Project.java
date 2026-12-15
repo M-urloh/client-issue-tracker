@@ -16,7 +16,7 @@ public class Project {
     @JoinColumn(name = "client_id", nullable = false)
     private Client client;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar_ignorecase(255)")
     private String name;
 
     @Column(nullable = false)
@@ -34,6 +34,14 @@ public class Project {
     public Project(Client client, String name) {
         this.client = client;
         this.name = name;
+    }
+
+    public void rename(String name) {
+        this.name = name;
+    }
+
+    public void reactivate() {
+        this.active = true;
     }
 
     public void deactivate() {

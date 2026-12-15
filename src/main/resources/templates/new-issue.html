@@ -1,155 +1,93 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <title>New issue</title>
-</head>
-
+<head th:replace="~{layout :: head('New issue')}"></head>
 <body>
+<nav th:replace="~{layout :: nav('Queue')}"></nav>
+<main class="container py-4 py-lg-5 editor">
+    <a class="back" th:href="@{/issues}">← Back to work queue</a>
     <h1>New issue</h1>
-    <p th:if="${success}" th:text="${success}" role="status"></p>
-    <p th:if="${error}" th:text="${error}" role="alert"></p>
-
-    <p th:if="${#lists.isEmpty(projects)}">
-        You need an active project to register an issue.
-        <a th:href="@{/projects}">Go to projects</a>
+    <p class="alert alert-info" th:if="${projects.empty}">
+        <a th:href="@{/projects}">Create or reactivate a project</a> before registering an issue.
     </p>
-
-    <form th:unless="${#lists.isEmpty(projects)}" th:action="@{/issues}" method="post">
-        <p>
-            <label for="type">Issue type</label>
-            <select id="type" name="type">
-                <option value="CHANGE_REQUEST">Change request</option>
-                <option value="INCIDENT" th:selected="${entered != null and entered['type'] == 'INCIDENT'}">
-                    Incident
-                </option>
-                <option value="CVE_TASK" th:selected="${entered != null and entered['type'] == 'CVE_TASK'}">
-                    CVE remediation task
-                </option>
-            </select>
-        </p>
-
-        <p>
-            <label for="projectId">Project</label>
-            <select id="projectId" name="projectId" required>
-                <option value="">Choose a project</option>
-                <option th:each="project : ${projects}" th:value="${project.id}"
-                    th:selected="${entered != null and entered['projectId'] == project.id.toString()}"
-                    th:text="|${project.client.name} — ${project.name}|">
-                </option>
-            </select>
-        </p>
-
-        <p>
-            <label for="title">Title</label>
-            <input th:value="${entered != null ? entered['title'] : ''}" id="title" name="title" type="text" required>
-        </p>
-
-        <p>
-            <label for="description">Description</label>
-            <textarea id="description" name="description" required
-                th:text="${entered != null ? entered['description'] : ''}"></textarea>
-        </p>
-
-        <p>
-            <label for="priority">Priority</label>
-            <select id="priority" name="priority" required>
-                <option value="">Choose a priority</option>
-                <option th:each="priority : ${priorities}" th:value="${priority}"
-                    th:selected="${entered != null and entered['priority'] == priority.name()}" th:text="${priority}">
-                </option>
-            </select>
-        </p>
-
-        <p>
-            <label for="assignee">Assignee (optional)</label>
-            <select id="assignee" name="assignee">
-                <option value="">Unassigned</option>
-                <option th:each="member : ${teamMembers}" th:value="${member}"
-                    th:selected="${entered != null and entered['assignee'] == member}" th:text="${member}">
-                </option>
-            </select>
-        </p>
-
-        <p id="deadlineFields">
-            <label for="deadline">Deadline (optional)</label>
-            <input id="deadline" name="deadline" type="date" th:value="${entered != null ? entered['deadline'] : ''}">
-        </p>
-
-        <fieldset id="incidentFields" hidden disabled>
-            <legend>Incident details</legend>
-
-            <p>
-                <label for="incidentStart">When did the disruption begin?</label>
-                <input id="incidentStart" name="incidentStart" type="datetime-local" required
-                    th:value="${entered != null ? entered['incidentStart'] : ''}">
-            </p>
-
-            <p>
-                <label for="impactSummary">How were users affected?</label>
-                <textarea id="impactSummary" name="impactSummary" required
-                    th:text="${entered != null ? entered['impactSummary'] : ''}"></textarea>
-            </p>
+    <form th:unless="${projects.empty}" class="card card-body" th:action="@{/issues}" th:object="${newIssueForm}" method="post">
+        <div th:replace="~{layout :: errors}"></div>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-5">
+                <label class="form-label" for="type">Issue type</label>
+                <select class="form-select" th:field="*{type}" th:errorclass="is-invalid" required>
+                    <option th:each="kind : ${types}" th:value="${kind}" th:text="${kind.label}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{type}"></div>
+            </div>
+            <div class="col-sm-7">
+                <label class="form-label" for="projectId">Project</label>
+                <select class="form-select" th:field="*{projectId}" th:errorclass="is-invalid" required>
+                    <option value="">Choose a project</option>
+                    <option th:each="project : ${projects}" th:value="${project.id}"
+                            th:text="|${project.client.name} — ${project.name}|"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{projectId}"></div>
+            </div>
+        </div>
+        <div th:replace="~{issue-fields :: common}"></div>
+        <fieldset data-type="CHANGE_REQUEST">
+            <div th:replace="~{issue-fields :: deadline(false)}"></div>
         </fieldset>
-
-        <fieldset id="cveFields" hidden disabled>
-            <legend>CVE details</legend>
-
-            <p>
-                <label for="cveId">CVE ID</label>
-                <input id="cveId" name="cveId" type="text" required placeholder="CVE-YYYY-NNNN"
-                    th:value="${entered != null ? entered['cveId'] : ''}">
-            </p>
-            <p>
-                <label for="component">Component</label>
-                <input id="component" name="component" type="text" required
-                    th:value="${entered != null ? entered['component'] : ''}">
-            </p>
-            <p>
-                <label for="affectedVersion">Affected version</label>
-                <input id="affectedVersion" name="affectedVersion" type="text" required
-                    th:value="${entered != null ? entered['affectedVersion'] : ''}">
-            </p>
-            <p>
-                <label for="advisoryLink">Advisory link (optional)</label>
-                <input id="advisoryLink" name="advisoryLink" type="url"
-                    th:value="${entered != null ? entered['advisoryLink'] : ''}">
-            </p>
+        <fieldset data-type="INCIDENT">
+            <legend class="fs-5 fw-semibold">Incident details</legend>
+            <div class="mb-3">
+                <label class="form-label" for="incidentStart">Incident start</label>
+                <input class="form-control" type="datetime-local" th:field="*{incidentStart}" th:errorclass="is-invalid" data-required>
+                <div class="invalid-feedback" th:errors="*{incidentStart}"></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="impactSummary">Impact on users</label>
+                <textarea class="form-control" th:field="*{impactSummary}" rows="3" th:errorclass="is-invalid" data-required></textarea>
+                <div class="invalid-feedback" th:errors="*{impactSummary}"></div>
+            </div>
         </fieldset>
-
-        <button type="submit">Create issue</button>
+        <fieldset data-type="CVE_TASK">
+            <legend class="fs-5 fw-semibold">CVE details</legend>
+            <div class="mb-3">
+                <label class="form-label" for="cveId">CVE ID</label>
+                <input class="form-control" th:field="*{cveId}" th:errorclass="is-invalid" placeholder="CVE-YYYY-NNNN" maxlength="255" data-required>
+                <div class="invalid-feedback" th:errors="*{cveId}"></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="component">Component</label>
+                <input class="form-control" th:field="*{component}" th:errorclass="is-invalid" maxlength="255" data-required>
+                <div class="invalid-feedback" th:errors="*{component}"></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="affectedVersion">Affected version</label>
+                <input class="form-control" th:field="*{affectedVersion}" th:errorclass="is-invalid" maxlength="255" data-required>
+                <div class="invalid-feedback" th:errors="*{affectedVersion}"></div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="advisoryLink">Advisory URL (optional)</label>
+                <input class="form-control" th:field="*{advisoryLink}" th:errorclass="is-invalid" type="url" placeholder="https://">
+                <div class="invalid-feedback" th:errors="*{advisoryLink}"></div>
+            </div>
+        </fieldset>
+        <div>
+            <button class="btn btn-primary">Create issue</button>
+            <a class="btn btn-link" th:href="@{/issues}">Cancel</a>
+        </div>
     </form>
-
     <script>
-        const typeSelect = document.getElementById("type");
-
-        if (typeSelect) {
-            const cveFields = document.getElementById("cveFields");
-            const incidentFields = document.getElementById("incidentFields");
-            const deadlineFields = document.getElementById("deadlineFields");
-            const deadlineInput = document.getElementById("deadline");
-
-            function updateFields() {
-                const isChangeRequest = typeSelect.value === "CHANGE_REQUEST";
-                const isIncident = typeSelect.value === "INCIDENT";
-                const isCve = typeSelect.value === "CVE_TASK";
-
-                deadlineFields.hidden = !isChangeRequest;
-                deadlineInput.disabled = !isChangeRequest;
-
-                incidentFields.hidden = !isIncident;
-                incidentFields.disabled = !isIncident;
-
-                cveFields.hidden = !isCve;
-                cveFields.disabled = !isCve;
-            }
-
-            typeSelect.addEventListener("change", updateFields);
-            updateFields();
+        const type = document.getElementById('type');
+        function showRelevantFields() {
+            document.querySelectorAll('fieldset[data-type]').forEach(group => {
+                group.hidden = group.dataset.type !== type.value;
+                group.disabled = group.hidden;
+                group.querySelectorAll('[data-required]').forEach(field => field.required = !group.hidden);
+            });
+        }
+        if (type) {
+            type.addEventListener('change', showRelevantFields);
+            showRelevantFields();
         }
     </script>
-
+</main>
 </body>
-
 </html>

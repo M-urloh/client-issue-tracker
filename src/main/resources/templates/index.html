@@ -1,23 +1,68 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Client Issue Tracker</title>
-</head>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Home')}"></head>
 <body>
-
-    <h1>Client Issue Tracker</h1>
-
-    <p>Welcome to the internal issue tracking system.</p>
-    <p><a href="/issues">Open work queue</a></p>
-    <h2>Ticket Categories</h2>
-
-    <ul>
-        <li>Change Requests</li>
-        <li>Incidents</li>
-        <li>CVE Remediation</li>
-    </ul>
-
+<nav th:replace="~{layout :: nav('Home')}"></nav>
+<main class="container py-4 py-lg-5">
+    <h1>Project workspace</h1>
+    <div class="row g-3 g-lg-4">
+        <div class="col-md-6">
+            <a class="card destination h-100 text-decoration-none" th:href="@{/issues}">
+                <div class="card-body d-flex gap-3 align-items-start">
+                    <svg width="48" height="48" class="flex-shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4"/>
+                    </svg>
+                    <div>
+                        <h2>Work queue <span aria-hidden="true" class="text-primary">→</span></h2>
+                        <p class="mb-0 text-secondary">Filter issues by project, type, status or assignee.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a class="card destination h-100 text-decoration-none" th:href="@{/clients}">
+                <div class="card-body d-flex gap-3 align-items-start">
+                    <svg width="48" height="48" class="flex-shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a3 3 0 0 1 0 6M18 14q4 1 4 6"/>
+                    </svg>
+                    <div>
+                        <h2>Clients <span aria-hidden="true" class="text-primary">→</span></h2>
+                        <p class="mb-0 text-secondary">Register clients and update their names.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a class="card destination h-100 text-decoration-none" th:href="@{/projects}">
+                <div class="card-body d-flex gap-3 align-items-start">
+                    <svg width="48" height="48" class="flex-shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 5h8l2 3h10v12H2zM2 11h20"/>
+                    </svg>
+                    <div>
+                        <h2>Projects <span aria-hidden="true" class="text-primary">→</span></h2>
+                        <p class="mb-0 text-secondary">Create, rename or reactivate a client’s project.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6">
+            <a class="card destination h-100 text-decoration-none" th:href="@{/reports/cve}">
+                <div class="card-body d-flex gap-3 align-items-start">
+                    <svg width="48" height="48" class="flex-shrink-0" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2l9 4v5q0 7-9 11Q3 18 3 11V6Z M12 7v5M12 16v.2"/>
+                    </svg>
+                    <div>
+                        <h2>CVE report <span aria-hidden="true" class="text-primary">→</span></h2>
+                        <p class="mb-0 text-secondary">Review outstanding CVE tasks and export a CSV.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</main>
 </body>
 </html>

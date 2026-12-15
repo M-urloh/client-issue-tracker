@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · Client Tracker|"></title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/tracker.css}">
+</head>
+<body>
+<nav th:fragment="nav(current)" class="navbar bg-white border-bottom" aria-label="Main">
+    <div class="container gap-2">
+        <a class="navbar-brand fw-bold d-flex gap-2 align-items-center" th:href="@{/}">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="9" fill="#394bd5"/>
+                <path d="M7 16l6 6 12-13" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            Client Tracker
+        </a>
+        <a class="btn btn-primary order-lg-last" th:href="@{/issues/new}">+ New issue</a>
+        <div class="nav nav-underline me-lg-auto ms-lg-4">
+            <a class="nav-link" th:href="@{/}" th:classappend="${current == 'Home'} ? 'active'">Home</a>
+            <a class="nav-link" th:href="@{/issues}" th:classappend="${current == 'Queue'} ? 'active'">Work queue</a>
+            <a class="nav-link" th:href="@{/clients}" th:classappend="${current == 'Clients'} ? 'active'">Clients</a>
+            <a class="nav-link" th:href="@{/projects}" th:classappend="${current == 'Projects'} ? 'active'">Projects</a>
+            <a class="nav-link" th:href="@{/reports/cve}" th:classappend="${current == 'Report'} ? 'active'">CVE report</a>
+        </div>
+    </div>
+</nav>
+<div th:fragment="errors" class="alert alert-danger" role="alert" th:if="${#fields.hasAnyErrors()}">
+    <ul class="mb-0"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+</div>
+<div th:fragment="name(label)" class="mb-3">
+    <label for="name" class="form-label" th:text="${label}"></label>
+    <input class="form-control" th:field="*{name}" th:errorclass="is-invalid" maxlength="255" required>
+    <div class="invalid-feedback" th:errors="*{name}"></div>
+</div>
+</body>
+</html>

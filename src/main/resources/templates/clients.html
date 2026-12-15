@@ -1,29 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <meta charset="UTF-8">
-    <title>Clients</title>
-</head>
-
+<head th:replace="~{layout :: head('Clients')}"></head>
 <body>
+<nav th:replace="~{layout :: nav('Clients')}"></nav>
+<main class="container py-4 py-lg-5">
     <h1>Clients</h1>
-    <form th:action="@{/clients}" method="post">
-        <label for="name">Client name</label>
-        <input id="name" name="name" type="text" th:value="${enteredName}">
-        <button type="submit">Add client</button>
-    </form>
-
-    <p th:if="${error}" th:text="${error}"></p>
-
-    <p th:if="${#lists.isEmpty(clients)}">No clients yet.</p>
-
-    <ul>
-        <li th:each="client : ${clients}">
-            <span th:text="${client.name}"></span>
-            <a th:href="@{/clients/{id}/edit(id=${client.id})}">Edit</a>
-        </li>
-    </ul>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <section class="card card-body">
+                <h2>New client</h2>
+                <form th:action="@{/clients}" th:object="${nameForm}" method="post">
+                    <div th:replace="~{layout :: name('Client name')}"></div>
+                    <button class="btn btn-primary">Add client</button>
+                </form>
+            </section>
+        </div>
+        <div class="col-lg-8">
+            <p th:if="${clients.empty}" class="card card-body">No clients yet.</p>
+            <div th:unless="${clients.empty}" class="card table-responsive">
+                <table class="table table-hover" aria-label="Clients">
+                    <thead><tr><th>Client</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    <tr th:each="client : ${clients}">
+                        <td th:text="${client.name}"></td>
+                        <td>
+                            <div class="d-flex justify-content-end gap-2">
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/clients/{id}/edit(id=${client.id})}">Rename</a>
+                                <a class="btn btn-sm btn-outline-primary" th:href="@{/projects(clientId=${client.id})}">Add project</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
 </body>
-
 </html>
