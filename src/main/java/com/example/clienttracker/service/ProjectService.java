@@ -44,21 +44,23 @@ public class ProjectService {
         return projectRepository.findAll(Sort.by("id"));
     }
 
-    private Project findById(long id) {
-        return projectRepository.findById(id)
+    private Project lockProject(long id) {
+        return projectRepository.findLockedById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "The selected project could not be found."));
     }
 
     @Transactional
     public void deactivateProject(long id) {
-        Project project = findById(id);
+        Project project = lockProject(id);
         project.deactivate();
         projectRepository.save(project);
     }
 
+    @Transactional
     public Project requireActiveProject(long id) {
-        Project project = findById(id);
+        // Keep registration and deactivation of the same project in a defined order.
+        Project project = lockProject(id);
 
         if (!project.isActive()) {
             throw new IllegalArgumentException("Choose an active project.");

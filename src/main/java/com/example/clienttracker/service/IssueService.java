@@ -2,27 +2,29 @@ package com.example.clienttracker.service;
 
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Project;
+import com.example.clienttracker.repository.IssueRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Comparator;
 import java.util.Locale;
 
 @Service
 public class IssueService {
     private final ProjectService projectService;
-    private final List<Issue> issues = new ArrayList<>();
+    private final IssueRepository issueRepository;
     private final List<String> teamMembers = List.of("Anna", "Mark");
-    private long nextId = 1;
 
-    public IssueService(ProjectService projectService) {
+    public IssueService(ProjectService projectService, IssueRepository issueRepository) {
+        this.issueRepository = issueRepository;
         this.projectService = projectService;
     }
 
-    public synchronized Issue addChangeRequest(long projectId, String title,
+    @Transactional
+    public Issue addChangeRequest(long projectId, String title,
             String description, Issue.Priority priority, String assignee,
             LocalDate deadline) {
         Project project = projectService.requireActiveProject(projectId);
@@ -30,12 +32,13 @@ public class IssueService {
         String cleanDescription = requireText(description, "Enter a description.");
         String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
-        Issue issue = new Issue(nextId, project, cleanTitle, cleanDescription,
+        Issue issue = new Issue(project, cleanTitle, cleanDescription,
                 priority, selectedAssignee, deadline);
-        return saveNewIssue(issue);
+        return issueRepository.save(issue);
     }
 
-    public synchronized Issue addIncident(long projectId, String title,
+    @Transactional
+    public Issue addIncident(long projectId, String title,
             String description, Issue.Priority priority, String assignee,
             LocalDateTime incidentStart, String impactSummary) {
         Project project = projectService.requireActiveProject(projectId);
@@ -48,12 +51,13 @@ public class IssueService {
         }
         String cleanImpact = requireText(impactSummary, "Describe how users were affected.");
 
-        Issue issue = Issue.createIncident(nextId, project, cleanTitle, cleanDescription,
+        Issue issue = Issue.createIncident(project, cleanTitle, cleanDescription,
                 priority, selectedAssignee, incidentStart, cleanImpact);
-        return saveNewIssue(issue);
+        return issueRepository.save(issue);
     }
 
-    public synchronized Issue addCveTask(long projectId, String title,
+    @Transactional
+    public Issue addCveTask(long projectId, String title,
             String description, Issue.Priority priority, String assignee,
             String cveId, String component, String affectedVersion, String advisoryLink) {
         Project project = projectService.requireActiveProject(projectId);
@@ -68,25 +72,17 @@ public class IssueService {
                 ? null
                 : advisoryLink.strip();
 
-        for (Issue existing : issues) {
-            if (existing.getType() != Issue.Type.CVE_TASK
-                    || existing.getProject().getId() != projectId) {
-                continue;
-            }
-
-            Issue.CveDetails details = existing.getCveDetails();
-            if (details.cveId().equals(cleanCveId)
-                    && details.component().equalsIgnoreCase(cleanComponent)) {
-                throw new IllegalArgumentException(
-                        "This CVE is already registered for this project and component.");
-            }
+        if (issueRepository.existsByProject_IdAndCveDetails_CveIdAndCveDetails_ComponentIgnoreCase(
+                projectId, cleanCveId, cleanComponent)) {
+            throw new IllegalArgumentException(
+                    "This CVE is already registered for this project and component.");
         }
 
         Issue.CveDetails details = new Issue.CveDetails(
                 cleanCveId, cleanComponent, cleanVersion, cleanLink);
-        Issue issue = Issue.createCveTask(nextId, project, cleanTitle,
+        Issue issue = Issue.createCveTask(project, cleanTitle,
                 cleanDescription, priority, selectedAssignee, details);
-        return saveNewIssue(issue);
+        return issueRepository.save(issue);
     }
 
     private String requireText(String value, String errorMessage) {
@@ -123,57 +119,27 @@ public class IssueService {
         return selectedAssignee;
     }
 
-    private Issue saveNewIssue(Issue issue) {
-        issues.add(issue);
-        nextId++;
-        return issue;
-    }
-
     public List<String> getTeamMembers() {
         return teamMembers;
     }
 
-    public synchronized List<Issue> getIssues() {
-        return List.copyOf(issues);
+    public List<Issue> getIssues() {
+        return issueRepository.findAll(Sort.by("id"));
     }
 
-    public synchronized List<Issue> getWorkQueue(Issue.Type type, Long projectId,
+    public List<Issue> getWorkQueue(Issue.Type type, Long projectId,
             Issue.Status status, String assignee) {
-        return issues.stream()
-                .filter(issue -> {
-                    if (status != null) {
-                        return issue.getStatus() == status;
-                    }
-                    return issue.getStatus() != Issue.Status.COMPLETED
-                            && issue.getStatus() != Issue.Status.RESOLVED;
-                })
-                .filter(issue -> type == null || issue.getType() == type)
-                .filter(issue -> projectId == null || issue.getProject().getId() == projectId)
-                .filter(issue -> assignee == null || assignee.isBlank()
-                        || assignee.equals(issue.getAssignee()))
-                .sorted(Comparator.comparing(Issue::getUpdatedAt).reversed()
-                        .thenComparingLong(Issue::getId))
-                .toList();
+        String selectedAssignee = assignee == null || assignee.isBlank() ? null : assignee;
+        return issueRepository.findWorkQueue(type, projectId, status, selectedAssignee);
     }
 
-    public synchronized List<Issue> getOpenCveTasks() {
-        return issues.stream()
-                .filter(issue -> issue.getType() == Issue.Type.CVE_TASK)
-                .filter(issue -> issue.getStatus() != Issue.Status.COMPLETED)
-                .sorted(Comparator.comparing(
-                        Issue::getDeadline,
-                        Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparingLong(Issue::getId))
-                .toList();
+    public List<Issue> getOpenCveTasks() {
+        return issueRepository.findOpenCveTasks();
     }
 
-    public synchronized Issue findById(long id) {
-        for (Issue issue : issues) {
-            if (issue.getId() == id) {
-                return issue;
-            }
-        }
-        throw new IllegalArgumentException("The selected request could not be found.");
+    public Issue findById(long id) {
+        return issueRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("The selected request could not be found."));
     }
 
     public List<Issue.Status> getAllowedNextStatuses(Issue issue) {
@@ -199,15 +165,18 @@ public class IssueService {
         };
     }
 
+    @Transactional
     public void changeStatus(long id, Issue.Status newStatus,
             String note, LocalDateTime restoredAt) {
         changeStatus(id, newStatus, note, restoredAt, null, null);
     }
 
-    public synchronized void changeStatus(long id, Issue.Status newStatus,
+    @Transactional
+    public void changeStatus(long id, Issue.Status newStatus,
             String note, LocalDateTime restoredAt,
             String assignee, LocalDate deadline) {
-        Issue issue = findById(id);
+        Issue issue = issueRepository.findForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("The selected request could not be found."));
 
         if (newStatus == null || !getAllowedNextStatuses(issue).contains(newStatus)) {
             throw new IllegalArgumentException("Choose an allowed next status.");
