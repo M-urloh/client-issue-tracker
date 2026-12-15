@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Rename project')}"></head>
+<body>
+<nav th:replace="~{layout :: nav('Projects')}"></nav>
+<main class="container py-4 py-lg-5 editor">
+    <a class="back" th:href="@{/projects}">← Back to projects</a>
+    <h1>Rename project</h1>
+    <form class="card card-body" th:action="@{/projects/{id}/edit(id=${id})}" th:object="${nameForm}" method="post">
+        <div th:replace="~{layout :: name('Project name')}"></div>
+        <div>
+            <button class="btn btn-primary">Save changes</button>
+            <a class="btn btn-link" th:href="@{/projects}">Cancel</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

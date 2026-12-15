@@ -27,17 +27,57 @@ import java.util.List;
         name = "uk_issue_project_cve_component", columnNames = {"project_id", "cve_id", "component"}))
 public class Issue {
     public enum Type {
-        CHANGE_REQUEST, INCIDENT, CVE_TASK
+        CHANGE_REQUEST("Change request"),
+        INCIDENT("Incident"),
+        CVE_TASK("CVE task");
+
+        private final String label;
+
+        Type(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
     }
 
     public enum Priority {
-        LOW, MEDIUM, HIGH
+        LOW("Low"),
+        MEDIUM("Medium"),
+        HIGH("High");
+
+        private final String label;
+
+        Priority(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
     }
 
     public enum Status {
-        OPEN, IN_DEVELOPMENT, IN_TESTING, COMPLETED,
-        REGISTERED, INVESTIGATING, RESOLVED,
-        ASSESSED, IN_PROGRESS
+        OPEN("Open"),
+        IN_DEVELOPMENT("In development"),
+        IN_TESTING("In testing"),
+        COMPLETED("Completed"),
+        REGISTERED("Registered"),
+        INVESTIGATING("Investigating"),
+        RESOLVED("Resolved"),
+        ASSESSED("Assessed"),
+        IN_PROGRESS("In progress");
+
+        private final String label;
+
+        Status(String label) {
+            this.label = label;
+        }
+
+        public String getLabel() {
+            return label;
+        }
     }
 
     @Embeddable
@@ -201,6 +241,15 @@ public class Issue {
 
     public LocalDate getDeadline() {
         return deadline;
+    }
+
+    public void edit(String title, String description, Priority priority, String assignee, LocalDate deadline) {
+        this.title = title;
+        this.description = description;
+        this.priority = priority;
+        this.assignee = assignee;
+        this.deadline = deadline;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public void setAssessmentDetails(String assignee, LocalDate deadline) {

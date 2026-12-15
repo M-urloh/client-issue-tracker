@@ -1,19 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-    <title>Edit client</title>
-</head>
-
+<head th:replace="~{layout :: head('Rename client')}"></head>
 <body>
-    <h1>Edit client</h1>
-    <form th:action="@{/clients/{id}/edit(id=${client.id})}" method="post">
-        <label for="name">Client name</label>
-        <input id="name" name="name" type="text" th:value="${enteredName != null ? enteredName : client.name}">
-        <p th:if="${error}" th:text="${error}"></p>
-        <button type="submit">Save changes</button>
+<nav th:replace="~{layout :: nav('Clients')}"></nav>
+<main class="container py-4 py-lg-5 editor">
+    <a class="back" th:href="@{/clients}">← Back to clients</a>
+    <h1>Rename client</h1>
+    <form class="card card-body" th:action="@{/clients/{id}/edit(id=${id})}" th:object="${nameForm}" method="post">
+        <div th:replace="~{layout :: name('Client name')}"></div>
+        <div>
+            <button class="btn btn-primary">Save changes</button>
+            <a class="btn btn-link" th:href="@{/clients}">Cancel</a>
+        </div>
     </form>
-    <a th:href="@{/clients}">Back to clients</a>
+</main>
 </body>
-
 </html>

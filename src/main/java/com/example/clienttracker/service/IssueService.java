@@ -1,5 +1,9 @@
 package com.example.clienttracker.service;
 
+import com.example.clienttracker.exception.InvalidFieldException;
+import com.example.clienttracker.exception.ObjectNotFoundException;
+import com.example.clienttracker.form.EditIssueForm;
+import com.example.clienttracker.form.NewIssueForm;
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Project;
 import com.example.clienttracker.repository.IssueRepository;
@@ -7,6 +11,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,12 +30,47 @@ public class IssueService {
     }
 
     @Transactional
+    public Issue createIssue(NewIssueForm form) {
+        return switch (form.type()) {
+            case CHANGE_REQUEST -> addChangeRequest(form.projectId(), form.title(), form.description(),
+                    form.priority(), form.assignee(), form.deadline());
+            case INCIDENT -> addIncident(form.projectId(), form.title(), form.description(),
+                    form.priority(), form.assignee(), form.incidentStart(), form.impactSummary());
+            case CVE_TASK -> addCveTask(form.projectId(), form.title(), form.description(),
+                    form.priority(), form.assignee(), form.cveId(), form.component(),
+                    form.affectedVersion(), form.advisoryLink());
+        };
+    }
+
+    @Transactional
+    public void editIssue(long id, EditIssueForm form) {
+        Issue issue = lockIssue(id);
+        String title = requireText("title", form.title(), "Enter a title.");
+        String description = requireText("description", form.description(), "Enter a description.");
+        String assignee = validatePriorityAndAssignee(form.priority(), form.assignee());
+        if (issue.getType() == Issue.Type.CVE_TASK && issue.getStatus() != Issue.Status.REGISTERED) {
+            if (assignee == null) {
+                throw new InvalidFieldException("assignee", "An assessed CVE needs an assignee.");
+            }
+            if (form.deadline() == null) {
+                throw new InvalidFieldException("deadline", "An assessed CVE needs a deadline.");
+            }
+        }
+        issue.edit(title, description, form.priority(), assignee, form.deadline());
+    }
+
+    private Issue lockIssue(long id) {
+        return issueRepository.findForUpdate(id)
+                .orElseThrow(() -> new ObjectNotFoundException("Issue", id));
+    }
+
+    @Transactional
     public Issue addChangeRequest(long projectId, String title,
             String description, Issue.Priority priority, String assignee,
             LocalDate deadline) {
         Project project = projectService.requireActiveProject(projectId);
-        String cleanTitle = requireText(title, "Enter a title.");
-        String cleanDescription = requireText(description, "Enter a description.");
+        String cleanTitle = requireText("title", title, "Enter a title.");
+        String cleanDescription = requireText("description", description, "Enter a description.");
         String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
         Issue issue = new Issue(project, cleanTitle, cleanDescription,
@@ -42,14 +83,14 @@ public class IssueService {
             String description, Issue.Priority priority, String assignee,
             LocalDateTime incidentStart, String impactSummary) {
         Project project = projectService.requireActiveProject(projectId);
-        String cleanTitle = requireText(title, "Enter a title.");
-        String cleanDescription = requireText(description, "Enter a description.");
+        String cleanTitle = requireText("title", title, "Enter a title.");
+        String cleanDescription = requireText("description", description, "Enter a description.");
         String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
         if (incidentStart == null) {
-            throw new IllegalArgumentException("Enter the incident start time.");
+            throw new InvalidFieldException("incidentStart", "Enter the incident start time.");
         }
-        String cleanImpact = requireText(impactSummary, "Describe how users were affected.");
+        String cleanImpact = requireText("impactSummary", impactSummary, "Describe how users were affected.");
 
         Issue issue = Issue.createIncident(project, cleanTitle, cleanDescription,
                 priority, selectedAssignee, incidentStart, cleanImpact);
@@ -61,20 +102,18 @@ public class IssueService {
             String description, Issue.Priority priority, String assignee,
             String cveId, String component, String affectedVersion, String advisoryLink) {
         Project project = projectService.requireActiveProject(projectId);
-        String cleanTitle = requireText(title, "Enter a title.");
-        String cleanDescription = requireText(description, "Enter a description.");
+        String cleanTitle = requireText("title", title, "Enter a title.");
+        String cleanDescription = requireText("description", description, "Enter a description.");
         String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
         String cleanCveId = normalizeCveId(cveId);
-        String cleanComponent = requireText(component, "Enter the component name.");
-        String cleanVersion = requireText(affectedVersion, "Enter the affected version.");
-        String cleanLink = advisoryLink == null || advisoryLink.isBlank()
-                ? null
-                : advisoryLink.strip();
+        String cleanComponent = requireText("component", component, "Enter the component name.");
+        String cleanVersion = requireText("affectedVersion", affectedVersion, "Enter the affected version.");
+        String cleanLink = validateAdvisoryLink(advisoryLink);
 
         if (issueRepository.existsByProject_IdAndCveDetails_CveIdAndCveDetails_ComponentIgnoreCase(
                 projectId, cleanCveId, cleanComponent)) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldException("cveId",
                     "This CVE is already registered for this project and component.");
         }
 
@@ -85,19 +124,35 @@ public class IssueService {
         return issueRepository.save(issue);
     }
 
-    private String requireText(String value, String errorMessage) {
+    private String validateAdvisoryLink(String link) {
+        if (link == null || link.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = new URI(link.strip());
+            if (uri.getHost() != null && ("https".equalsIgnoreCase(uri.getScheme())
+                    || "http".equalsIgnoreCase(uri.getScheme()))) {
+                return uri.toString();
+            }
+        } catch (URISyntaxException ignored) {
+            // Show the same field error for malformed URLs and unsupported schemes.
+        }
+        throw new InvalidFieldException("advisoryLink", "Enter an HTTP or HTTPS advisory URL.");
+    }
+
+    private String requireText(String field, String value, String errorMessage) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(errorMessage);
+            throw new InvalidFieldException(field, errorMessage);
         }
         return value.strip();
     }
 
     private String normalizeCveId(String value) {
-        String cveId = requireText(value, "Enter a CVE ID.")
+        String cveId = requireText("cveId", value, "Enter a CVE ID.")
                 .toUpperCase(Locale.ROOT);
 
         if (!cveId.matches("CVE-[0-9]{4}-[0-9]{4,}")) {
-            throw new IllegalArgumentException(
+            throw new InvalidFieldException("cveId",
                     "Use the format CVE-YYYY-NNNN, with at least four digits at the end.");
         }
 
@@ -106,7 +161,7 @@ public class IssueService {
 
     private String validatePriorityAndAssignee(Issue.Priority priority, String assignee) {
         if (priority == null) {
-            throw new IllegalArgumentException("Choose a priority.");
+            throw new InvalidFieldException("priority", "Choose a priority.");
         }
         if (assignee == null || assignee.isBlank()) {
             return null;
@@ -114,7 +169,7 @@ public class IssueService {
 
         String selectedAssignee = assignee.strip();
         if (!teamMembers.contains(selectedAssignee)) {
-            throw new IllegalArgumentException("Choose a team member from the list.");
+            throw new InvalidFieldException("assignee", "Choose a team member from the list.");
         }
         return selectedAssignee;
     }
@@ -139,7 +194,7 @@ public class IssueService {
 
     public Issue findById(long id) {
         return issueRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("The selected request could not be found."));
+                .orElseThrow(() -> new ObjectNotFoundException("Issue", id));
     }
 
     public List<Issue.Status> getAllowedNextStatuses(Issue issue) {
@@ -175,11 +230,10 @@ public class IssueService {
     public void changeStatus(long id, Issue.Status newStatus,
             String note, LocalDateTime restoredAt,
             String assignee, LocalDate deadline) {
-        Issue issue = issueRepository.findForUpdate(id)
-                .orElseThrow(() -> new IllegalArgumentException("The selected request could not be found."));
+        Issue issue = lockIssue(id);
 
         if (newStatus == null || !getAllowedNextStatuses(issue).contains(newStatus)) {
-            throw new IllegalArgumentException("Choose an allowed next status.");
+            throw new InvalidFieldException("newStatus", "Choose an allowed next status.");
         }
 
         String cleanNote = note == null ? "" : note.strip();
@@ -192,12 +246,12 @@ public class IssueService {
                     issue.getPriority(), assignee);
 
             if (selectedAssignee == null) {
-                throw new IllegalArgumentException(
+                throw new InvalidFieldException("assignee",
                         "Assign a team member before assessment.");
             }
 
             if (deadline == null) {
-                throw new IllegalArgumentException(
+                throw new InvalidFieldException("deadline",
                         "Enter a deadline before assessment.");
             }
 
@@ -206,32 +260,32 @@ public class IssueService {
 
         if (newStatus == Issue.Status.RESOLVED) {
             if (restoredAt == null) {
-                throw new IllegalArgumentException("Enter the time service was restored.");
+                throw new InvalidFieldException("restoredAt", "Enter the time service was restored.");
             }
             if (restoredAt.isBefore(issue.getIncidentStart())) {
-                throw new IllegalArgumentException(
+                throw new InvalidFieldException("restoredAt",
                         "Restoration time must be at or after the incident start.");
             }
-            cleanNote = requireText(cleanNote, "Enter a short resolution note.");
+            cleanNote = requireText("note", cleanNote, "Enter a short resolution note.");
             confirmedRestoration = restoredAt;
         }
 
         if (issue.getStatus() == Issue.Status.RESOLVED) {
-            cleanNote = requireText(cleanNote, "Enter a reason to reopen the incident.");
+            cleanNote = requireText("note", cleanNote, "Enter a reason to reopen the incident.");
         }
 
         if (newStatus == Issue.Status.COMPLETED) {
             if (issue.getType() == Issue.Type.CVE_TASK) {
-                cleanNote = requireText(cleanNote,
+                cleanNote = requireText("note", cleanNote,
                         "Describe the solution and testing results.");
             } else {
-                cleanNote = requireText(cleanNote,
+                cleanNote = requireText("note", cleanNote,
                         "Enter a testing note to complete the request.");
             }
         }
 
         if (issue.getStatus() == Issue.Status.COMPLETED) {
-            cleanNote = requireText(cleanNote,
+            cleanNote = requireText("note", cleanNote,
                     "Enter a reason to reopen the issue.");
         }
 

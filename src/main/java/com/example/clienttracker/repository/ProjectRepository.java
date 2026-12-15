@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ProjectRepository extends JpaRepository<Project, Long> {
@@ -12,5 +13,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Project> findLockedById(long id);
 
-    boolean existsByClient_IdAndNameIgnoreCase(long clientId, String name);
+    List<Project> findByActiveTrueOrderById();
+
+    boolean existsByClient_IdAndNameIgnoreCaseAndIdNot(long clientId, String name, long id);
 }
