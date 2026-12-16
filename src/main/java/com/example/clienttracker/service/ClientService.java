@@ -12,6 +12,7 @@ import java.util.List;
 
 @Service
 public class ClientService {
+    private static final String DUPLICATE = "A client with this name already exists.";
 
     private final ClientRepository clientRepository;
 
@@ -21,36 +22,26 @@ public class ClientService {
 
     @Transactional
     public Client addClient(String name) {
-        String cleanName = validateName(name);
+        String cleanName = NameValidation.required(name, "client");
 
         if (clientRepository.existsByNameIgnoreCase(cleanName)) {
-            throw new InvalidFieldException("name",
-                    "A client with this name already exists.");
+            throw new InvalidFieldException("name", DUPLICATE);
         }
 
-        return clientRepository.save(new Client(cleanName));
+        return NameValidation.saveUnique(clientRepository, new Client(cleanName), DUPLICATE);
     }
 
     @Transactional
     public void renameClient(long id, String name) {
         Client client = findById(id);
-        String cleanName = validateName(name);
+        String cleanName = NameValidation.required(name, "client");
 
         if (clientRepository.existsByNameIgnoreCaseAndIdNot(cleanName, id)) {
-            throw new InvalidFieldException("name",
-                    "A client with this name already exists.");
+            throw new InvalidFieldException("name", DUPLICATE);
         }
 
         client.setName(cleanName);
-        clientRepository.save(client);
-    }
-
-    private String validateName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new InvalidFieldException("name", "Enter a client name.");
-        }
-
-        return name.strip();
+        NameValidation.saveUnique(clientRepository, client, DUPLICATE);
     }
 
     public List<Client> getClients() {

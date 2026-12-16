@@ -4,6 +4,7 @@ import com.example.clienttracker.exception.InvalidFieldException;
 import com.example.clienttracker.exception.ObjectNotFoundException;
 import com.example.clienttracker.form.EditIssueForm;
 import com.example.clienttracker.form.NewIssueForm;
+import com.example.clienttracker.form.QueueFilters;
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Project;
 import com.example.clienttracker.repository.IssueRepository;
@@ -163,6 +164,10 @@ public class IssueService {
         if (priority == null) {
             throw new InvalidFieldException("priority", "Choose a priority.");
         }
+        return validateAssignee(assignee);
+    }
+
+    private String validateAssignee(String assignee) {
         if (assignee == null || assignee.isBlank()) {
             return null;
         }
@@ -182,10 +187,16 @@ public class IssueService {
         return issueRepository.findAll(Sort.by("id"));
     }
 
+    public List<Issue> getWorkQueue(QueueFilters filters, List<Project> projects) {
+        if (filters.projectId() != null && projects.stream().noneMatch(p -> p.getId() == filters.projectId())) {
+            throw new InvalidFieldException("projectId", "Choose a project from the list.");
+        }
+        return getWorkQueue(filters.type(), filters.projectId(), filters.status(), filters.assignee());
+    }
+
     public List<Issue> getWorkQueue(Issue.Type type, Long projectId,
             Issue.Status status, String assignee) {
-        String selectedAssignee = assignee == null || assignee.isBlank() ? null : assignee;
-        return issueRepository.findWorkQueue(type, projectId, status, selectedAssignee);
+        return issueRepository.findWorkQueue(type, projectId, status, validateAssignee(assignee));
     }
 
     public List<Issue> getOpenCveTasks() {
