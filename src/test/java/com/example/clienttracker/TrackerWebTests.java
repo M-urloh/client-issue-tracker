@@ -7,12 +7,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -22,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @Transactional
 class TrackerWebTests {
     @Autowired IssueService issues;
@@ -35,6 +39,7 @@ class TrackerWebTests {
 
     @Test
     void navigationReachesAllSectionsAndDetailsHaveReadableLabels() throws Exception {
+        mvc.perform(get("/")).andExpect(content().string(containsString("Demo database")));
         for (String path : new String[]{"/clients", "/projects", "/issues", "/issues/new", "/reports/cve"}) {
             mvc.perform(get("/")).andExpect(content().string(containsString("href=\"" + path + "\"")));
             mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().string(containsString("href=\"/\"")));
@@ -42,6 +47,72 @@ class TrackerWebTests {
         mvc.perform(get("/issues/1")).andExpect(content().string(containsString("In development")))
                 .andExpect(content().string(not(containsString(">IN_DEVELOPMENT<"))));
         mvc.perform(get("/webjars/bootstrap/5.3.8/css/bootstrap.min.css")).andExpect(status().isOk());
+    }
+
+    @Test
+    void changeRequestReturnsFromTestingAndCanReopenOnlyWithAReason() throws Exception {
+        transition(1, "IN_DEVELOPMENT", "Started");
+        transition(1, "IN_TESTING", "First test");
+        transition(1, "IN_DEVELOPMENT", "Needs a correction");
+        transition(1, "IN_TESTING", "Second test");
+        transition(1, "COMPLETED", "Passed");
+        String title = issues.findById(1).getTitle();
+        mvc.perform(get("/issues")).andExpect(content().string(not(containsString(title))));
+        mvc.perform(get("/issues").param("status", "COMPLETED").param("type", "CHANGE_REQUEST")
+                .param("projectId", "2").param("assignee", "Anna")).andExpect(content().string(containsString(title)));
+
+        mvc.perform(post("/issues/1/status").param("newStatus", "OPEN").param("note", " "))
+                .andExpect(model().attributeHasFieldErrors("statusForm", "note"));
+        assertThat(issues.findById(1).getStatusHistory()).hasSize(6);
+        transition(1, "OPEN", "Regression");
+        mvc.perform(get("/issues")).andExpect(content().string(containsString(title)));
+        mvc.perform(get("/issues/1")).andExpect(content().string(containsString("Needs a correction")))
+                .andExpect(content().string(containsString("Regression")));
+    }
+
+    @Test
+    void incidentRejectsEarlyRestorationAndKeepsPreviousResolutionOnReopen() throws Exception {
+        LocalDateTime start = issues.findById(2).getIncidentStart();
+        LocalDateTime restored = start.plusMinutes(10).truncatedTo(ChronoUnit.MINUTES);
+        mvc.perform(post("/issues/2/status").param("newStatus", "RESOLVED")
+                .param("restoredAt", start.minusMinutes(1).toString()).param("note", "Too early"))
+                .andExpect(model().attributeHasFieldErrors("statusForm", "restoredAt"));
+        mvc.perform(post("/issues/2/status").param("newStatus", "RESOLVED")
+                .param("restoredAt", restored.toString()).param("note", "Service restored"))
+                .andExpect(redirectedUrl("/issues/2"));
+        transition(2, "INVESTIGATING", "Outage returned");
+        Issue incident = issues.findById(2);
+        assertThat(incident.getRestoredAt()).isNull();
+        assertThat(incident.getStatusHistory()).extracting(Issue.StatusChange::restoredAt)
+                .containsExactly(null, null, restored, null);
+        mvc.perform(get("/issues/2")).andExpect(content().string(containsString("Awaiting restoration")))
+                .andExpect(content().string(containsString("Outage returned")));
+    }
+
+    @Test
+    void cveReportAndDownloadFollowAssessmentCompletionAndReopening() throws Exception {
+        String yesterday = LocalDate.now().minusDays(1).toString();
+        mvc.perform(post("/issues/4/status").param("newStatus", "ASSESSED").param("assignee", "Anna"))
+                .andExpect(model().attributeHasFieldErrors("statusForm", "deadline"));
+        mvc.perform(post("/issues/4/status").param("newStatus", "ASSESSED")
+                .param("assignee", "Anna").param("deadline", yesterday)).andExpect(redirectedUrl("/issues/4"));
+        transition(4, "IN_PROGRESS", "Updating");
+        transition(4, "COMPLETED", "Updated and verified");
+        for (String path : new String[]{"/reports/cve", "/reports/cve/export"}) {
+            mvc.perform(get(path)).andExpect(content().string(not(containsString("Image viewer"))));
+        }
+
+        transition(4, "ASSESSED", "Affected version still in use");
+        mvc.perform(get("/reports/cve")).andExpect(content().string(containsString("Image viewer")));
+        mvc.perform(get("/reports/cve/export")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"cve-report.csv\""))
+                .andExpect(content().string(containsString("\"Image viewer\",\"2.1.0\",\"Anna\",\"Medium\",\""
+                        + yesterday + " (Overdue)\",\"Assessed\"")));
+    }
+
+    private void transition(long id, String status, String note) throws Exception {
+        mvc.perform(post("/issues/{id}/status", id).param("newStatus", status).param("note", note))
+                .andExpect(redirectedUrl("/issues/" + id));
     }
 
     @Test
