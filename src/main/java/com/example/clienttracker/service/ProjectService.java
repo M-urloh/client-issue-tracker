@@ -13,6 +13,8 @@ import java.util.List;
 
 @Service
 public class ProjectService {
+    private static final String DUPLICATE = "This client already has a project with that name.";
+
     private final ClientService clientService;
     private final ProjectRepository projectRepository;
 
@@ -23,23 +25,27 @@ public class ProjectService {
 
     @Transactional
     public Project addProject(long clientId, String name) {
-        Client owner = clientService.findById(clientId);
-        return projectRepository.save(new Project(owner, uniqueName(clientId, name, 0)));
+        Client owner;
+        try {
+            owner = clientService.findById(clientId);
+        } catch (ObjectNotFoundException missing) {
+            throw new InvalidFieldException("clientId", "Choose an existing client.");
+        }
+        Project project = new Project(owner, uniqueName(clientId, name, 0));
+        return NameValidation.saveUnique(projectRepository, project, DUPLICATE);
     }
 
     @Transactional
     public void renameProject(long id, String name) {
         Project project = lockProject(id);
         project.rename(uniqueName(project.getClient().getId(), name, id));
+        NameValidation.saveUnique(projectRepository, project, DUPLICATE);
     }
 
     private String uniqueName(long clientId, String name, long excludedId) {
-        if (name == null || name.isBlank()) {
-            throw new InvalidFieldException("name", "Enter a project name.");
-        }
-        String cleanName = name.strip();
+        String cleanName = NameValidation.required(name, "project");
         if (projectRepository.existsByClient_IdAndNameIgnoreCaseAndIdNot(clientId, cleanName, excludedId)) {
-            throw new InvalidFieldException("name", "This client already has a project with that name.");
+            throw new InvalidFieldException("name", DUPLICATE);
         }
         return cleanName;
     }
@@ -75,7 +81,8 @@ public class ProjectService {
     @Transactional
     public Project requireActiveProject(long id) {
         // Serialize registration and deactivation of the same project.
-        Project project = lockProject(id);
+        Project project = projectRepository.findLockedById(id)
+                .orElseThrow(() -> new InvalidFieldException("projectId", "Choose an existing project."));
         if (!project.isActive()) {
             throw new InvalidFieldException("projectId", "Choose an active project.");
         }

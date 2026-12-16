@@ -116,6 +116,51 @@ class TrackerWebTests {
     }
 
     @Test
+    void invalidQueueFiltersReturnAnEditableFormAndKeepValidSelections() throws Exception {
+        for (String field : new String[]{"type", "projectId", "status", "assignee"}) {
+            mvc.perform(get("/issues").param(field, "unknown"))
+                    .andExpect(status().isBadRequest()).andExpect(view().name("work-queue"))
+                    .andExpect(model().attributeHasFieldErrors("queueFilters", field))
+                    .andExpect(content().string(containsString("Reset")))
+                    .andExpect(content().string(not(containsString("No issues match"))));
+        }
+        mvc.perform(get("/issues").param("projectId", "999").param("assignee", "Anna"))
+                .andExpect(status().isBadRequest())
+                .andExpect(model().attributeHasFieldErrors("queueFilters", "projectId"))
+                .andExpect(content().string(containsString("value=\"Anna\" selected")));
+        mvc.perform(get("/issues").param("projectId", "3").param("type", "").param("assignee", ""))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("No issues match")));
+    }
+
+    @Test
+    void invalidParentReferencesKeepDraftsWithoutSavingRecords() throws Exception {
+        int projectCount = projects.getProjects().size();
+        int issueCount = issues.getIssues().size();
+        mvc.perform(post("/projects").param("clientId", "999").param("name", "Project draft"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("projectForm", "clientId"))
+                .andExpect(content().string(containsString("Project draft")));
+        mvc.perform(post("/issues").param("projectId", "999").param("title", "Issue draft")
+                .param("description", "Details").param("priority", "HIGH").param("type", "CHANGE_REQUEST"))
+                .andExpect(status().isOk()).andExpect(model().attributeHasFieldErrors("newIssueForm", "projectId"))
+                .andExpect(content().string(containsString("Issue draft")));
+        assertThat(projects.getProjects()).hasSize(projectCount);
+        assertThat(issues.getIssues()).hasSize(issueCount);
+    }
+
+    @Test
+    void deactivatingTheLastProjectDoesNotHideAnAlreadySubmittedDraft() throws Exception {
+        projects.deactivateProject(1);
+        projects.deactivateProject(2);
+        mvc.perform(get("/issues/new")).andExpect(content().string(not(containsString("name=\"title\""))));
+        mvc.perform(post("/issues").param("projectId", "1").param("title", "Keep this title")
+                .param("description", "Draft details").param("priority", "HIGH").param("type", "CHANGE_REQUEST"))
+                .andExpect(model().attributeHasFieldErrors("newIssueForm", "projectId"))
+                .andExpect(content().string(containsString("Keep this title")))
+                .andExpect(content().string(containsString("Draft details")))
+                .andExpect(content().string(containsString("Choose an active project.")));
+    }
+
+    @Test
     void nonexistentRecordsReturn404() throws Exception {
         for (String path : new String[]{"/clients/999/edit", "/projects/999/edit", "/issues/999", "/issues/999/edit"}) {
             mvc.perform(get(path)).andExpect(status().isNotFound());

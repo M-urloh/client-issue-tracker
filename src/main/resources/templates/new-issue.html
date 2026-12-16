@@ -3,13 +3,13 @@
 <head th:replace="~{layout :: head('New issue')}"></head>
 <body>
 <nav th:replace="~{layout :: nav('Queue')}"></nav>
-<main class="container py-4 py-lg-5 editor">
+<main class="container py-4 py-lg-5 editor" th:object="${newIssueForm}">
     <a class="back" th:href="@{/issues}">← Back to work queue</a>
     <h1>New issue</h1>
     <p class="alert alert-info" th:if="${projects.empty}">
         <a th:href="@{/projects}">Create or reactivate a project</a> before registering an issue.
     </p>
-    <form th:unless="${projects.empty}" class="card card-body" th:action="@{/issues}" th:object="${newIssueForm}" method="post">
+    <form th:if="${!projects.empty or #fields.hasAnyErrors()}" class="card card-body" th:action="@{/issues}" method="post">
         <div th:replace="~{layout :: errors}"></div>
         <div class="row g-3 mb-3">
             <div class="col-sm-5">
@@ -70,7 +70,7 @@
             </div>
         </fieldset>
         <div>
-            <button class="btn btn-primary">Create issue</button>
+            <button class="btn btn-primary" th:disabled="${projects.empty}">Create issue</button>
             <a class="btn btn-link" th:href="@{/issues}">Cancel</a>
         </div>
     </form>

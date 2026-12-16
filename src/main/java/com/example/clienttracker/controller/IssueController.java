@@ -3,10 +3,12 @@ package com.example.clienttracker.controller;
 import com.example.clienttracker.exception.InvalidFieldException;
 import com.example.clienttracker.form.EditIssueForm;
 import com.example.clienttracker.form.NewIssueForm;
+import com.example.clienttracker.form.QueueFilters;
 import com.example.clienttracker.form.StatusForm;
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.service.IssueService;
 import com.example.clienttracker.service.ProjectService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,8 +17,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 @Controller
 public class IssueController {
@@ -29,19 +32,23 @@ public class IssueController {
     }
 
     @GetMapping("/issues")
-    public String queue(@RequestParam(required = false) Issue.Type type,
-            @RequestParam(required = false) Long projectId,
-            @RequestParam(required = false) Issue.Status status,
-            @RequestParam(required = false) String assignee, Model model) {
-        model.addAttribute("issues", issues.getWorkQueue(type, projectId, status, assignee));
+    public String queue(@Valid @ModelAttribute QueueFilters filters, BindingResult errors,
+            Model model, HttpServletResponse response) {
+        var allProjects = projects.getProjects();
         model.addAttribute("types", Issue.Type.values());
-        model.addAttribute("projects", projects.getProjects());
+        model.addAttribute("projects", allProjects);
         model.addAttribute("statuses", Issue.Status.values());
         model.addAttribute("teamMembers", issues.getTeamMembers());
-        model.addAttribute("selectedType", type);
-        model.addAttribute("selectedProjectId", projectId);
-        model.addAttribute("selectedStatus", status);
-        model.addAttribute("selectedAssignee", assignee);
+        if (!errors.hasErrors()) {
+            try {
+                model.addAttribute("issues", issues.getWorkQueue(filters, allProjects));
+                return "work-queue";
+            } catch (InvalidFieldException error) {
+                errors.rejectValue(error.getField(), "invalid", error.getMessage());
+            }
+        }
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        model.addAttribute("issues", List.of());
         return "work-queue";
     }
 

@@ -55,3 +55,16 @@ The [H2 console](http://localhost:8080/h2-console) is enabled in demo mode only.
 ## Tests
 
 Run `.\mvnw.cmd test` in PowerShell or `sh mvnw test` on macOS and Linux. JUnit tests cover service rules, MVC validation, project activation, edit protection, database constraints, rollback, all three issue workflows and CSV output. The restart test opens the same temporary H2 file twice. Other integration tests use an in-memory database.
+
+### Manual checks with the demo data
+
+Start a fresh demo for the following checks. Restart the demo to reset it between runs.
+
+| What to try | Expected result |
+| --- | --- |
+| Add a client named `Acme`, then try ` acme `. | Only one client is saved. The second submission shows a name error. |
+| Deactivate Client portal and open New issue. | The project disappears from the picker. Its existing issues remain accessible. Reactivating the project brings it back. |
+| Open Update opening hours, move it through development and testing, and complete it with a testing note. | The default queue hides the request. Filtering by Completed finds it. Reopening requires a reason. |
+| Resolve Sign-in interrupted with a restoration time after the incident started and a note. Reopen it with a reason. | The current restoration clears. The previous restoration time and both notes remain in the history. |
+| Open the CVE report and download the CSV. | The overdue task comes first. The undated task comes last. The component `Reports, CSV` occupies one field. |
+| Open `/issues?status=unknown` and select Reset. | The queue identifies the invalid filter. Reset returns to the default queue. |

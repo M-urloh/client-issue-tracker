@@ -3,41 +3,45 @@
 <head th:replace="~{layout :: head('Work queue')}"></head>
 <body>
 <nav th:replace="~{layout :: nav('Queue')}"></nav>
-<main class="container py-4 py-lg-5">
+<main class="container py-4 py-lg-5" th:object="${queueFilters}">
     <h1>Work queue <span class="text-secondary fs-5" th:text="|(${issues.size()})|"></span></h1>
     <form class="card card-body mb-4" th:action="@{/issues}" method="get">
         <div class="row g-3 align-items-end">
             <div class="col-sm-6 col-lg-2">
                 <label class="form-label" for="type">Type</label>
-                <select class="form-select" name="type" id="type">
+                <select class="form-select" th:field="*{type}" th:errorclass="is-invalid">
                     <option value="">All types</option>
                     <option th:each="type : ${types}" th:value="${type}"
-                            th:text="${type.label}" th:selected="${type == selectedType}"></option>
+                            th:text="${type.label}"></option>
                 </select>
+                <div class="invalid-feedback" role="alert" th:errors="*{type}"></div>
             </div>
             <div class="col-sm-6 col-lg-3">
                 <label class="form-label" for="projectId">Project</label>
-                <select class="form-select" name="projectId" id="projectId">
+                <select class="form-select" th:field="*{projectId}" th:errorclass="is-invalid">
                     <option value="">All projects</option>
                     <option th:each="project : ${projects}" th:value="${project.id}"
-                            th:text="|${project.client.name} — ${project.name}|" th:selected="${project.id == selectedProjectId}"></option>
+                            th:text="|${project.client.name} — ${project.name}|"></option>
                 </select>
+                <div class="invalid-feedback" role="alert" th:errors="*{projectId}"></div>
             </div>
             <div class="col-sm-6 col-lg-3">
                 <label class="form-label" for="status">Status</label>
-                <select class="form-select" name="status" id="status">
+                <select class="form-select" th:field="*{status}" th:errorclass="is-invalid">
                     <option value="">All open statuses</option>
                     <option th:each="status : ${statuses}" th:value="${status}"
-                            th:text="${status.label}" th:selected="${status == selectedStatus}"></option>
+                            th:text="${status.label}"></option>
                 </select>
+                <div class="invalid-feedback" role="alert" th:errors="*{status}"></div>
             </div>
             <div class="col-sm-6 col-lg-2">
                 <label class="form-label" for="assignee">Assignee</label>
-                <select class="form-select" name="assignee" id="assignee">
+                <select class="form-select" th:field="*{assignee}" th:errorclass="is-invalid">
                     <option value="">All assignees</option>
                     <option th:each="member : ${teamMembers}" th:value="${member}"
-                            th:text="${member}" th:selected="${member == selectedAssignee}"></option>
+                            th:text="${member}"></option>
                 </select>
+                <div class="invalid-feedback" role="alert" th:errors="*{assignee}"></div>
             </div>
             <div class="col-lg-2 d-flex gap-2 align-items-center">
                 <button class="btn btn-primary">Apply</button>
@@ -45,7 +49,7 @@
             </div>
         </div>
     </form>
-    <p class="card card-body" th:if="${issues.empty}">No issues match these filters.</p>
+    <p class="card card-body" th:if="${issues.empty and !#fields.hasAnyErrors()}">No issues match these filters.</p>
     <div th:unless="${issues.empty}" class="card table-responsive">
         <table class="table table-hover" aria-label="Matching issues">
             <thead>

@@ -7,10 +7,10 @@
     <h1>Projects</h1>
     <div class="row g-4">
         <div class="col-lg-4">
-            <section class="card card-body">
+            <section class="card card-body" th:object="${projectForm}">
                 <h2>New project</h2>
                 <p th:if="${clients.empty}"><a th:href="@{/clients}">Add a client</a> to create a project.</p>
-                <form th:unless="${clients.empty}" th:action="@{/projects}" th:object="${projectForm}" method="post">
+                <form th:if="${!clients.empty or #fields.hasAnyErrors()}" th:action="@{/projects}" method="post">
                     <div class="mb-3">
                         <label class="form-label" for="clientId">Client</label>
                         <select class="form-select" th:field="*{clientId}" th:errorclass="is-invalid" required>
@@ -20,7 +20,7 @@
                         <div class="invalid-feedback" th:errors="*{clientId}"></div>
                     </div>
                     <div th:replace="~{layout :: name('Project name')}"></div>
-                    <button class="btn btn-primary">Add project</button>
+                    <button class="btn btn-primary" th:disabled="${clients.empty}">Add project</button>
                 </form>
             </section>
         </div>
