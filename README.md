@@ -14,7 +14,21 @@ From the directory containing `pom.xml`, run the following in Windows PowerShell
 
 On macOS or Linux, use `sh mvnw spring-boot:run`.
 
-Open [the home page](http://localhost:8080/). Stop the application with Ctrl+C. To use a different port, set the `SERVER_PORT` environment variable before starting it.
+Open [the home page](http://localhost:8080/). The home page shows which database is in use. Stop the application with Ctrl+C. To use a different port, set the `SERVER_PORT` environment variable before starting it.
+
+### Keep work between restarts
+
+The command above opens a temporary demo with sample data. **Stopping the demo discards your changes.** To keep your own records, use the `local` profile every time you start the app. In PowerShell, run the following from the project directory.
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+On macOS or Linux, use `sh mvnw spring-boot:run -Dspring-boot.run.profiles=local`.
+
+Check for **Local database** at [127.0.0.1:8080](http://127.0.0.1:8080/). The first launch starts empty. Add a client, a project and an issue. Change its status, stop the app with Ctrl+C and run the same command again. The issue and its history should still appear.
+
+Local mode stores data in `data/issuetracker.mv.db` under the project directory. Git ignores this directory. Stop the app before copying the file for a backup. Running the demo again leaves this file alone. Switching profiles does not transfer records between databases.
 
 ## Try the workflows
 
@@ -34,10 +48,10 @@ Open [the home page](http://localhost:8080/). Stop the application with Ctrl+C. 
 
 The application uses Java 21, Spring Boot 4.2, Spring MVC, Thymeleaf, Bootstrap 5 (served locally through WebJars), Jakarta Bean Validation, Spring Data JPA, Hibernate and H2. Maven builds the server and serves the UI without a separate frontend build.
 
-The default H2 database is **in memory**. Hibernate creates the schema on startup and `src/main/resources/data.sql` loads two clients, three projects and four issues. **Restarting resets all changes.** The sample team members are Anna and Mark. There is no sign-in or production access control. Use this configuration for local development with sample data only.
+In demo mode Hibernate creates an in-memory H2 schema on startup and `src/main/resources/data.sql` loads two clients, three projects and four issues. The `local` profile uses a file, skips the sample script and binds the server to the loopback address. Both modes use the sample team members Anna and Mark. The application has no sign-in or production access control. Use it for local development with sample data only.
 
-For local inspection, open the [H2 console](http://localhost:8080/h2-console) while the app runs. Use JDBC URL `jdbc:h2:mem:issuetracker`, user `sa` and an empty password. The tables are `clients`, `projects`, `issues` and `status_history`. Settings live in `src/main/resources/application.properties`.
+The [H2 console](http://localhost:8080/h2-console) is enabled in demo mode only. Use JDBC URL `jdbc:h2:mem:issuetracker`, user `sa` and an empty password. The tables are `clients`, `projects`, `issues` and `status_history`. Settings live in `src/main/resources/application.properties` and `application-local.properties`.
 
 ## Tests
 
-Run `.\mvnw.cmd test` in PowerShell or `sh mvnw test` on macOS and Linux. JUnit tests cover service rules, CSV escaping, MVC validation, project activation, edit protection, database constraints, rollback and status history.
+Run `.\mvnw.cmd test` in PowerShell or `sh mvnw test` on macOS and Linux. JUnit tests cover service rules, MVC validation, project activation, edit protection, database constraints, rollback, all three issue workflows and CSV output. The restart test opens the same temporary H2 file twice. Other integration tests use an in-memory database.

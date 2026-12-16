@@ -4,7 +4,9 @@
 <body>
 <nav th:replace="~{layout :: nav('Home')}"></nav>
 <main class="container py-4 py-lg-5">
-    <h1>Project workspace</h1>
+    <h1 class="mb-2">Project workspace</h1>
+    <p class="text-secondary mb-4" th:if="${localStorage}">Local database · Changes are saved on this computer.</p>
+    <p class="text-secondary mb-4" th:unless="${localStorage}">Demo database · Changes reset when the application restarts.</p>
     <div class="row g-3 g-lg-4">
         <div class="col-md-6">
             <a class="card destination h-100 text-decoration-none" th:href="@{/issues}">
