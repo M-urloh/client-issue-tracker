@@ -49,13 +49,26 @@ public class IssueService {
         String title = requireText("title", form.title(), "Enter a title.");
         String description = requireText("description", form.description(), "Enter a description.");
         String assignee = validatePriorityAndAssignee(form.priority(), form.assignee());
-        if (issue.getType() == Issue.Type.CVE_TASK && issue.getStatus() != Issue.Status.REGISTERED) {
-            if (assignee == null) {
-                throw new InvalidFieldException("assignee", "An assessed CVE needs an assignee.");
+        if (issue.getType() == Issue.Type.INCIDENT) {
+            String impact = validateIncident(form.incidentStart(), form.impactSummary());
+            for (Issue.StatusChange change : issue.getStatusHistory()) {
+                if (change.restoredAt() != null && change.restoredAt().isBefore(form.incidentStart())) {
+                    throw new InvalidFieldException("incidentStart",
+                            "The incident cannot start after a recorded restoration.");
+                }
             }
-            if (form.deadline() == null) {
-                throw new InvalidFieldException("deadline", "An assessed CVE needs a deadline.");
+            issue.editIncidentDetails(form.incidentStart(), impact);
+        } else if (issue.getType() == Issue.Type.CVE_TASK) {
+            if (issue.getStatus() != Issue.Status.REGISTERED) {
+                if (assignee == null) {
+                    throw new InvalidFieldException("assignee", "An assessed CVE needs an assignee.");
+                }
+                if (form.deadline() == null) {
+                    throw new InvalidFieldException("deadline", "An assessed CVE needs a deadline.");
+                }
             }
+            String version = requireText("affectedVersion", form.affectedVersion(), "Enter the affected version.");
+            issue.editCveDetails(version, validateAdvisoryLink(form.advisoryLink()));
         }
         issue.edit(title, description, form.priority(), assignee, form.deadline());
     }
@@ -88,10 +101,7 @@ public class IssueService {
         String cleanDescription = requireText("description", description, "Enter a description.");
         String selectedAssignee = validatePriorityAndAssignee(priority, assignee);
 
-        if (incidentStart == null) {
-            throw new InvalidFieldException("incidentStart", "Enter the incident start time.");
-        }
-        String cleanImpact = requireText("impactSummary", impactSummary, "Describe how users were affected.");
+        String cleanImpact = validateIncident(incidentStart, impactSummary);
 
         Issue issue = Issue.createIncident(project, cleanTitle, cleanDescription,
                 priority, selectedAssignee, incidentStart, cleanImpact);
@@ -123,6 +133,13 @@ public class IssueService {
         Issue issue = Issue.createCveTask(project, cleanTitle,
                 cleanDescription, priority, selectedAssignee, details);
         return issueRepository.save(issue);
+    }
+
+    private String validateIncident(LocalDateTime incidentStart, String impactSummary) {
+        if (incidentStart == null) {
+            throw new InvalidFieldException("incidentStart", "Enter the incident start time.");
+        }
+        return requireText("impactSummary", impactSummary, "Describe how users were affected.");
     }
 
     private String validateAdvisoryLink(String link) {

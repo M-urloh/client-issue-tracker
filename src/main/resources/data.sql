@@ -15,7 +15,7 @@ VALUES (2, 'CHANGE_REQUEST', 'Update opening hours', 'Show Saturday hours on the
 INSERT INTO issues (project_id, type, title, description, priority, incident_start, impact_summary,
                     status, created_at, updated_at)
 VALUES (1, 'INCIDENT', 'Sign-in interrupted', 'The sign-in page returns an error.',
-        'HIGH', CURRENT_TIMESTAMP - INTERVAL '50' MINUTE, 'Clients cannot open their requests.',
+        'HIGH', DATE_TRUNC('MINUTE', CURRENT_TIMESTAMP) - INTERVAL '50' MINUTE, 'Clients cannot open their requests.',
         'INVESTIGATING', CURRENT_TIMESTAMP - INTERVAL '45' MINUTE, CURRENT_TIMESTAMP - INTERVAL '40' MINUTE);
 
 -- Illustrative components and versions for the report and CSV export.

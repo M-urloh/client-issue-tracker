@@ -10,8 +10,16 @@
         <p class="fw-semibold" th:text="|${issue.project.client.name} / ${issue.project.name} · ${issue.type.label}|"></p>
         <p th:if="${issue.cveDetails != null}" th:text="|${issue.cveDetails.cveId} · ${issue.cveDetails.component}|"></p>
         <div th:replace="~{layout :: errors}"></div>
-        <div th:replace="~{issue-fields :: common}"></div>
-        <div th:replace="~{issue-fields :: deadline(false)}"></div>
+        <th:block th:with="assessed=${issue.cveDetails != null and issue.status.name() != 'REGISTERED'}">
+            <div th:replace="~{issue-fields :: common(${assessed})}"></div>
+            <div th:replace="~{issue-fields :: deadline(${assessed})}"></div>
+        </th:block>
+        <th:block th:if="${issue.type.name() == 'INCIDENT'}">
+            <div th:replace="~{issue-fields :: incident(true)}"></div>
+        </th:block>
+        <th:block th:if="${issue.cveDetails != null}">
+            <div th:replace="~{issue-fields :: cve(true)}"></div>
+        </th:block>
         <div>
             <button class="btn btn-primary">Save changes</button>
             <a class="btn btn-link" th:href="@{/issues/{id}(id=${issue.id})}">Cancel</a>

@@ -182,6 +182,98 @@ class TrackerWebTests {
     }
 
     @Test
+    void editPageShowsOnlyTheRelevantIncidentAndCveInputs() throws Exception {
+        mvc.perform(get("/issues/1/edit")).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("name=\"incidentStart\""))))
+                .andExpect(content().string(not(containsString("name=\"affectedVersion\""))));
+        mvc.perform(get("/issues/2/edit")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"incidentStart\"")))
+                .andExpect(content().string(containsString("Clients cannot open their requests.")))
+                .andExpect(content().string(not(containsString("name=\"advisoryLink\""))));
+        mvc.perform(get("/issues/3/edit")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"1.2.0\"")))
+                .andExpect(content().string(containsString("name=\"advisoryLink\"")))
+                .andExpect(content().string(not(containsString("name=\"cveId\""))))
+                .andExpect(content().string(not(containsString("name=\"component\""))))
+                .andExpect(content().string(not(containsString("name=\"impactSummary\""))));
+    }
+
+    @Test
+    void incidentEditsRespectPastRestorationsEvenAfterReopening() throws Exception {
+        var start = issues.findById(2).getIncidentStart();
+        assertThat(start).isEqualTo(start.truncatedTo(ChronoUnit.MINUTES));
+        issues.changeStatus(2, Issue.Status.RESOLVED, "Recovered", start);
+        transition(2, "INVESTIGATING", "Outage returned");
+        Issue incident = issues.findById(2);
+        var history = incident.getStatusHistory();
+        var updated = incident.getUpdatedAt();
+
+        mvc.perform(post("/issues/2/edit").param("title", "Sign-in").param("description", "Details")
+                .param("priority", "HIGH").param("incidentStart", start.plusSeconds(1).toString())
+                .param("impactSummary", "Draft impact"))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "incidentStart"))
+                .andExpect(content().string(containsString("Draft impact")));
+        assertThat(incident.getUpdatedAt()).isEqualTo(updated);
+        assertThat(incident.getTitle()).isEqualTo("Sign-in interrupted");
+        assertThat(incident.getIncidentStart()).isEqualTo(start);
+
+        mvc.perform(post("/issues/2/edit").param("title", "Sign-in").param("description", "Details")
+                .param("priority", "HIGH").param("incidentStart", start.minusSeconds(1).toString())
+                .param("impactSummary", " Only mobile users affected "))
+                .andExpect(redirectedUrl("/issues/2"));
+        assertThat(incident.getIncidentStart()).isEqualTo(start.minusSeconds(1));
+        assertThat(incident.getImpactSummary()).isEqualTo("Only mobile users affected");
+        assertThat(incident.getStatusHistory()).isEqualTo(history);
+        assertThat(incident.getRestoredAt()).isNull();
+    }
+
+    @Test
+    void blankIncidentFieldsAreRejectedOnEdit() throws Exception {
+        mvc.perform(post("/issues/2/edit").param("title", "Login").param("description", "Details")
+                .param("priority", "HIGH").param("incidentStart", "").param("impactSummary", "Offline"))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "incidentStart"));
+        mvc.perform(post("/issues/2/edit").param("title", "Login").param("description", "Details")
+                .param("priority", "HIGH").param("incidentStart", "2026-12-15T10:15").param("impactSummary", " "))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "impactSummary"));
+        assertThat(issues.findById(2).getTitle()).isEqualTo("Sign-in interrupted");
+    }
+
+    @Test
+    void invalidCveChangesKeepDraftAndDoNotAlterSavedValues() throws Exception {
+        Issue task = issues.findById(4);
+        var original = task.getCveDetails();
+        mvc.perform(post("/issues/4/edit").param("title", "Update").param("description", "Details")
+                .param("priority", "LOW").param("affectedVersion", "  "))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "affectedVersion"));
+        mvc.perform(post("/issues/4/edit").param("title", "Update").param("description", "Details")
+                .param("priority", "LOW").param("affectedVersion", "2.3.4")
+                .param("advisoryLink", "ftp://example.org/advisory"))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "advisoryLink"))
+                .andExpect(content().string(containsString("value=\"2.3.4\"")));
+        assertThat(task.getCveDetails()).isEqualTo(original);
+        assertThat(task.getTitle()).isEqualTo("Review image component");
+    }
+
+    @Test
+    void editedVersionAppearsInBothReportsAndAdvisoryCanBeCleared() throws Exception {
+        projects.deactivateProject(2);
+        var history = issues.findById(4).getStatusHistory();
+        mvc.perform(post("/issues/4/edit").param("title", "Update").param("description", "Details")
+                .param("priority", "LOW").param("affectedVersion", " 2.3.4 ")
+                .param("advisoryLink", " https://example.org/advisory "))
+                .andExpect(redirectedUrl("/issues/4"));
+        mvc.perform(get("/issues/4")).andExpect(content().string(containsString("href=\"https://example.org/advisory\"")));
+        mvc.perform(get("/reports/cve")).andExpect(content().string(containsString(">2.3.4<")));
+        mvc.perform(get("/reports/cve/export"))
+                .andExpect(content().string(containsString("\"Image viewer\",\"2.3.4\"")));
+        mvc.perform(post("/issues/4/edit").param("title", "Update").param("description", "Details")
+                .param("priority", "LOW").param("affectedVersion", "2.3.4").param("advisoryLink", ""))
+                .andExpect(redirectedUrl("/issues/4"));
+        assertThat(issues.findById(4).getCveDetails().advisoryLink()).isNull();
+        assertThat(issues.findById(4).getStatusHistory()).isEqualTo(history);
+    }
+
+    @Test
     void forgedEditCannotChangeIssueIdentityOrHistory() throws Exception {
         Issue original = issues.findById(3);
         var history = original.getStatusHistory();
@@ -189,12 +281,14 @@ class TrackerWebTests {
         mvc.perform(post("/issues/3/edit").param("title", "New title").param("description", "Details")
                 .param("priority", "LOW").param("assignee", "Anna").param("deadline", "2027-01-03")
                 .param("projectId", "2").param("type", "INCIDENT").param("cveId", "CVE-2026-1234")
-                .param("component", "Other").param("status", "COMPLETED"))
+                .param("component", "Other").param("status", "COMPLETED")
+                .param("affectedVersion", cve.affectedVersion()).param("impactSummary", "Ignore this"))
                 .andExpect(redirectedUrl("/issues/3"));
         Issue saved = issues.findById(3);
         assertThat(saved.getProject().getId()).isEqualTo(1);
         assertThat(saved.getType()).isEqualTo(Issue.Type.CVE_TASK);
         assertThat(saved.getCveDetails()).isEqualTo(cve);
+        assertThat(saved.getImpactSummary()).isNull();
         assertThat(saved.getStatusHistory()).isEqualTo(history);
         assertThat(saved.getStatus()).isEqualTo(Issue.Status.ASSESSED);
         assertThat(saved.getDeadline()).isEqualTo(LocalDate.of(2027, 1, 3));
