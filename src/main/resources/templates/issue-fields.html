@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="common">
+<div th:fragment="common(assigneeRequired)">
     <div class="mb-3">
         <label class="form-label" for="title">Title</label>
         <input class="form-control" th:field="*{title}" maxlength="255" th:errorclass="is-invalid" required>
@@ -22,7 +22,7 @@
             <div class="invalid-feedback" th:errors="*{priority}"></div>
         </div>
         <div class="col-sm-6">
-            <div th:replace="~{issue-fields :: assignee(false)}"></div>
+            <div th:replace="~{issue-fields :: assignee(${assigneeRequired})}"></div>
         </div>
     </div>
 </div>
@@ -38,6 +38,30 @@
     <label class="form-label" for="deadline">Deadline</label>
     <input class="form-control" type="date" th:field="*{deadline}" th:errorclass="is-invalid" th:required="${mandatory}">
     <div class="invalid-feedback" th:errors="*{deadline}"></div>
+</div>
+<div th:fragment="incident(editing)">
+    <div class="mb-3">
+        <label class="form-label" for="incidentStart">Incident start</label>
+        <input class="form-control" type="datetime-local" step="1" th:field="*{incidentStart}" th:errorclass="is-invalid" data-required th:required="${editing}">
+        <div class="invalid-feedback" th:errors="*{incidentStart}"></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="impactSummary">Impact on users</label>
+        <textarea class="form-control" th:field="*{impactSummary}" rows="3" th:errorclass="is-invalid" data-required th:required="${editing}"></textarea>
+        <div class="invalid-feedback" th:errors="*{impactSummary}"></div>
+    </div>
+</div>
+<div th:fragment="cve(editing)">
+    <div class="mb-3">
+        <label class="form-label" for="affectedVersion">Affected version</label>
+        <input class="form-control" th:field="*{affectedVersion}" th:errorclass="is-invalid" maxlength="255" data-required th:required="${editing}">
+        <div class="invalid-feedback" th:errors="*{affectedVersion}"></div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="advisoryLink">Advisory URL (optional)</label>
+        <input class="form-control" th:field="*{advisoryLink}" th:errorclass="is-invalid" type="url" placeholder="https://">
+        <div class="invalid-feedback" th:errors="*{advisoryLink}"></div>
+    </div>
 </div>
 </body>
 </html>

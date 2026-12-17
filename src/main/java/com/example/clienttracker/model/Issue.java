@@ -252,6 +252,15 @@ public class Issue {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void editIncidentDetails(LocalDateTime incidentStart, String impactSummary) {
+        this.incidentStart = incidentStart;
+        this.impactSummary = impactSummary;
+    }
+
+    public void editCveDetails(String affectedVersion, String advisoryLink) {
+        this.cveDetails = new CveDetails(cveDetails.cveId(), cveDetails.component(), affectedVersion, advisoryLink);
+    }
+
     public void setAssessmentDetails(String assignee, LocalDate deadline) {
         this.assignee = assignee;
         this.deadline = deadline;

@@ -1,6 +1,7 @@
 package com.example.clienttracker;
 
 import com.example.clienttracker.exception.InvalidFieldException;
+import com.example.clienttracker.form.EditIssueForm;
 import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.service.ClientService;
 import com.example.clienttracker.service.IssueService;
@@ -53,6 +54,10 @@ class LocalStorageTests {
                     "cve-2026-1234", "Viewer", "1.0", null).getId();
             issues.changeStatus(cveId, ASSESSED, "Reviewed", null, "Mark", due);
             projects.deactivateProject(projectId);
+            issues.editIssue(incidentId, new EditIssueForm("Sign-in", "Timeout", HIGH, "Anna", null,
+                    incidentStart.minusMinutes(2), "Mobile users affected", null, null));
+            issues.editIssue(cveId, new EditIssueForm("Upgrade", "Update library", HIGH, "Mark", due,
+                    null, null, "1.1", "https://example.org/advisory"));
         }
 
         assertThat(directory.resolve("issuetracker.mv.db")).isRegularFile();
@@ -68,13 +73,16 @@ class LocalStorageTests {
             assertThat(request.getDeadline()).isEqualTo(due);
 
             Issue incident = issues.findById(incidentId);
+            assertThat(incident.getIncidentStart()).isEqualTo(incidentStart.minusMinutes(2));
+            assertThat(incident.getImpactSummary()).isEqualTo("Mobile users affected");
             assertThat(incident.getRestoredAt()).isEqualTo(incidentStart.plusMinutes(20));
             assertThat(incident.getStatusHistory()).extracting(Issue.StatusChange::newStatus)
                     .containsExactly(REGISTERED, INVESTIGATING, RESOLVED);
             assertThat(incident.getStatusHistory().getLast().note()).isEqualTo("Recovered");
 
             Issue cve = issues.findById(cveId);
-            assertThat(cve.getCveDetails().cveId()).isEqualTo("CVE-2026-1234");
+            assertThat(cve.getCveDetails()).isEqualTo(new Issue.CveDetails(
+                    "CVE-2026-1234", "Viewer", "1.1", "https://example.org/advisory"));
             assertThat(cve.getAssignee()).isEqualTo("Mark");
             assertThat(cve.getDeadline()).isEqualTo(due);
             assertThat(issues.getOpenCveTasks()).extracting(Issue::getId).containsExactly(cveId);

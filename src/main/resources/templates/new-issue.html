@@ -29,22 +29,13 @@
                 <div class="invalid-feedback" th:errors="*{projectId}"></div>
             </div>
         </div>
-        <div th:replace="~{issue-fields :: common}"></div>
+        <div th:replace="~{issue-fields :: common(false)}"></div>
         <fieldset data-type="CHANGE_REQUEST">
             <div th:replace="~{issue-fields :: deadline(false)}"></div>
         </fieldset>
         <fieldset data-type="INCIDENT">
             <legend class="fs-5 fw-semibold">Incident details</legend>
-            <div class="mb-3">
-                <label class="form-label" for="incidentStart">Incident start</label>
-                <input class="form-control" type="datetime-local" th:field="*{incidentStart}" th:errorclass="is-invalid" data-required>
-                <div class="invalid-feedback" th:errors="*{incidentStart}"></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="impactSummary">Impact on users</label>
-                <textarea class="form-control" th:field="*{impactSummary}" rows="3" th:errorclass="is-invalid" data-required></textarea>
-                <div class="invalid-feedback" th:errors="*{impactSummary}"></div>
-            </div>
+            <div th:replace="~{issue-fields :: incident(false)}"></div>
         </fieldset>
         <fieldset data-type="CVE_TASK">
             <legend class="fs-5 fw-semibold">CVE details</legend>
@@ -58,16 +49,7 @@
                 <input class="form-control" th:field="*{component}" th:errorclass="is-invalid" maxlength="255" data-required>
                 <div class="invalid-feedback" th:errors="*{component}"></div>
             </div>
-            <div class="mb-3">
-                <label class="form-label" for="affectedVersion">Affected version</label>
-                <input class="form-control" th:field="*{affectedVersion}" th:errorclass="is-invalid" maxlength="255" data-required>
-                <div class="invalid-feedback" th:errors="*{affectedVersion}"></div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="advisoryLink">Advisory URL (optional)</label>
-                <input class="form-control" th:field="*{advisoryLink}" th:errorclass="is-invalid" type="url" placeholder="https://">
-                <div class="invalid-feedback" th:errors="*{advisoryLink}"></div>
-            </div>
+            <div th:replace="~{issue-fields :: cve(false)}"></div>
         </fieldset>
         <div>
             <button class="btn btn-primary" th:disabled="${projects.empty}">Create issue</button>

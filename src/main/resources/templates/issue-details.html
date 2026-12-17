@@ -29,11 +29,11 @@
                     <dd class="col-sm-8" th:text="${issue.deadline ?: 'No deadline'}"></dd>
                     <th:block th:if="${issue.type.name() == 'INCIDENT'}">
                         <dt class="col-sm-4">Incident start</dt>
-                        <dd class="col-sm-8" th:text="${#temporals.format(issue.incidentStart, 'yyyy-MM-dd HH:mm')}"></dd>
+                        <dd class="col-sm-8" th:text="${#temporals.format(issue.incidentStart, 'yyyy-MM-dd HH:mm:ss')}"></dd>
                         <dt class="col-sm-4">Impact</dt>
                         <dd class="col-sm-8 multiline" th:text="${issue.impactSummary}"></dd>
                         <dt class="col-sm-4">Restoration</dt>
-                        <dd class="col-sm-8" th:text="${issue.restoredAt == null ? 'Awaiting restoration' : #temporals.format(issue.restoredAt, 'yyyy-MM-dd HH:mm')}"></dd>
+                        <dd class="col-sm-8" th:text="${issue.restoredAt == null ? 'Awaiting restoration' : #temporals.format(issue.restoredAt, 'yyyy-MM-dd HH:mm:ss')}"></dd>
                     </th:block>
                     <th:block th:if="${issue.cveDetails != null}" th:with="cve=${issue.cveDetails}">
                         <dt class="col-sm-4">CVE ID</dt>
@@ -73,7 +73,7 @@
                     </th:block>
                     <div th:if="${issue.status.name() == 'INVESTIGATING'}" class="mb-3">
                         <label class="form-label" for="restoredAt">Service restored at</label>
-                        <input class="form-control" type="datetime-local" th:field="*{restoredAt}" th:errorclass="is-invalid" required>
+                        <input class="form-control" type="datetime-local" step="1" th:field="*{restoredAt}" th:errorclass="is-invalid" required>
                         <div class="invalid-feedback" th:errors="*{restoredAt}"></div>
                     </div>
                     <div class="mb-3">
@@ -99,7 +99,7 @@
                     <span class="text-secondary" th:text="${#temporals.format(change.changedAt, 'yyyy-MM-dd HH:mm')}"></span>
                 </div>
                 <div class="multiline" th:if="${change.note != null}" th:text="${change.note}"></div>
-                <div th:if="${change.restoredAt != null}" th:text="|Service restored at ${#temporals.format(change.restoredAt, 'yyyy-MM-dd HH:mm')}|"></div>
+                <div th:if="${change.restoredAt != null}" th:text="|Service restored at ${#temporals.format(change.restoredAt, 'yyyy-MM-dd HH:mm:ss')}|"></div>
             </li>
         </ol>
     </section>

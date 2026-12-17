@@ -35,7 +35,7 @@ Local mode stores data in `data/issuetracker.mv.db` under the project directory.
 1. Open **Clients** and add a client. Open **Projects** to create a project for that client. Names are trimmed and compared without regard to case. Two clients can each have a project with the same name.
 2. Select **New issue**. Only active projects accept new issues. You can rename, deactivate and reactivate projects without losing existing work.
 3. Filter the **Work queue** by project, type, status or assignee. The default view shows open work ordered by latest update. Select Completed or Resolved to find closed items.
-4. Open an issue to edit its title, description, priority, assignee or deadline. The project, type, CVE ID and component stay fixed. Change status separately to record a timestamped history entry.
+4. Open an issue to edit its title, description, priority, assignee or deadline. For incidents, you can also correct the start time and impact. For CVE tasks, you can update the affected version and add, change or remove the advisory link. The project, type, CVE ID and component stay fixed. Change status separately to record a timestamped history entry.
 5. Open **CVE report** to view outstanding tasks by deadline or download the same rows as a UTF-8 CSV. Overdue tasks are highlighted. Undated tasks come last.
 
 ### Status rules
@@ -66,5 +66,7 @@ Start a fresh demo for the following checks. Restart the demo to reset it betwee
 | Deactivate Client portal and open New issue. | The project disappears from the picker. Its existing issues remain accessible. Reactivating the project brings it back. |
 | Open Update opening hours, move it through development and testing, and complete it with a testing note. | The default queue hides the request. Filtering by Completed finds it. Reopening requires a reason. |
 | Resolve Sign-in interrupted with a restoration time after the incident started and a note. Reopen it with a reason. | The current restoration clears. The previous restoration time and both notes remain in the history. |
+| Edit the reopened incident. Try a start time one second after the earlier restoration, then correct it and save. | The form flags the later time and keeps your draft. Correcting the start and impact leaves the history intact. |
+| Edit Review image component. Change the affected version and add an HTTPS advisory link. | The link opens from the issue details. The updated version appears in the report and CSV. |
 | Open the CVE report and download the CSV. | The overdue task comes first. The undated task comes last. The component `Reports, CSV` occupies one field. |
 | Open `/issues?status=unknown` and select Reset. | The queue identifies the invalid filter. Reset returns to the default queue. |

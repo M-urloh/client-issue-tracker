@@ -4,6 +4,7 @@ import com.example.clienttracker.model.Issue;
 import com.example.clienttracker.model.Issue.Priority;
 import com.example.clienttracker.model.Issue.Status;
 import com.example.clienttracker.model.Issue.Type;
+import com.example.clienttracker.service.CveReportService;
 import com.example.clienttracker.service.IssueService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,24 @@ class IssuePersistenceTests {
                 .extracting(issue -> issue.getCveDetails().component()).containsExactly("Reports, CSV");
         assertThat(issues.getOpenCveTasks()).extracting(Issue::getDeadline)
                 .containsExactly(LocalDate.now().minusDays(1), null);
+    }
+
+    @Test
+    @Transactional
+    void sameCveCanAffectOtherComponentsOrProjectsAndTodaysTiesFollowIdOrder() {
+        var due = LocalDate.now();
+        var otherComponent = issues.addCveTask(1, "Upgrade", "Update library", Priority.HIGH, null,
+                "CVE-2025-12345", "New library", "1.1", null);
+        var otherProject = issues.addCveTask(2, "Upgrade", "Update library", Priority.HIGH, null,
+                "CVE-2025-12345", "Reports, CSV", "1.2", null);
+        issues.changeStatus(otherProject.getId(), Status.ASSESSED, null, null, "Anna", due);
+        issues.changeStatus(otherComponent.getId(), Status.ASSESSED, null, null, "Mark", due);
+
+        var rows = new CveReportService(issues).openTasks();
+        assertThat(rows).extracting(CveReportService.Row::issueId)
+                .containsExactly(3L, otherComponent.getId(), otherProject.getId(), 4L);
+        assertThat(rows).extracting(CveReportService.Row::overdue)
+                .containsExactly(true, false, false, false);
     }
 
     @Test

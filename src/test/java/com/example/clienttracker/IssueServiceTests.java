@@ -38,13 +38,16 @@ class IssueServiceTests {
         when(repository.findForUpdate(1L)).thenReturn(Optional.of(issue));
         var history = issue.getStatusHistory();
         var due = LocalDate.now().plusDays(3);
-        issues.editIssue(1, new EditIssueForm(" Login timeout ", " Updated ", HIGH, "Anna", due));
+        var start = issue.getIncidentStart().minusMinutes(5);
+        issues.editIssue(1, new EditIssueForm(" Login timeout ", " Updated ", HIGH, "Anna", due,
+                start, " Login unavailable ", null, null));
 
         assertThat(issue.getProject()).isSameAs(project);
         assertThat(issue.getStatusHistory()).isEqualTo(history);
         assertThat(issue.getStatus()).isEqualTo(REGISTERED);
         assertThat(EditIssueForm.from(issue)).isEqualTo(
-                new EditIssueForm("Login timeout", "Updated", HIGH, "Anna", due));
+                new EditIssueForm("Login timeout", "Updated", HIGH, "Anna", due,
+                        start, "Login unavailable", null, null));
         assertThat(issue.getUpdatedAt()).isAfterOrEqualTo(issue.getCreatedAt());
     }
 
@@ -55,9 +58,9 @@ class IssueServiceTests {
         var deadline = LocalDate.now();
         issues.changeStatus(2, ASSESSED, null, null, "Mark", deadline);
         var original = EditIssueForm.from(issue);
-        for (var invalid : List.of(new EditIssueForm("Title", "Text", HIGH, null, deadline),
-                new EditIssueForm("Title", "Text", HIGH, "Anna", null),
-                new EditIssueForm("Title", "Text", HIGH, "Unknown", deadline))) {
+        for (var invalid : List.of(new EditIssueForm("Title", "Text", HIGH, null, deadline, null, null, "1.2", null),
+                new EditIssueForm("Title", "Text", HIGH, "Anna", null, null, null, "1.2", null),
+                new EditIssueForm("Title", "Text", HIGH, "Unknown", deadline, null, null, "1.2", null))) {
             assertThatThrownBy(() -> issues.editIssue(2, invalid)).isInstanceOf(InvalidFieldException.class);
             assertThat(EditIssueForm.from(issue)).isEqualTo(original);
         }
