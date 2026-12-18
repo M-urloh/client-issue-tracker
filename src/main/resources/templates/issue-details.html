@@ -2,16 +2,17 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Issue details')}"></head>
 <body>
-<nav th:replace="~{layout :: nav('Queue')}"></nav>
+<nav th:replace="~{layout :: nav(${navigation.report ? 'Report' : 'Queue'})}"></nav>
 <main class="container py-4 py-lg-5">
-    <a class="back" th:href="@{/issues}">← Back to work queue</a>
+    <a class="back" th:href="@{${navigation.backPath()}}"
+       th:text="${navigation.report} ? '← Back to CVE report' : '← Back to work queue'"></a>
     <p class="alert alert-success" th:if="${success}" th:text="${success}" role="status"></p>
     <div class="d-flex justify-content-between align-items-start gap-3 mb-4">
         <div>
             <p class="text-secondary mb-1" th:text="|${issue.type.label} #${issue.id} · ${issue.project.client.name} / ${issue.project.name}|"></p>
             <h1 class="mb-0" th:text="${issue.title}"></h1>
         </div>
-        <a class="btn btn-outline-primary" th:href="@{/issues/{id}/edit(id=${issue.id})}">Edit issue</a>
+        <a class="btn btn-outline-primary" th:href="@{${navigation.editPath(issue.id)}}">Edit issue</a>
     </div>
     <div class="row g-4">
         <div class="col-lg-7">
@@ -57,7 +58,7 @@
         <div class="col-lg-5">
             <section class="card card-body" th:unless="${allowedStatuses.empty}">
                 <h2>Change status</h2>
-                <form th:action="@{/issues/{id}/status(id=${issue.id})}" th:object="${statusForm}" method="post">
+                <form th:action="@{${navigation.statusPath(issue.id)}}" th:object="${statusForm}" method="post">
                     <div th:replace="~{layout :: errors}"></div>
                     <div class="mb-3">
                         <label class="form-label" for="newStatus">Next status</label>

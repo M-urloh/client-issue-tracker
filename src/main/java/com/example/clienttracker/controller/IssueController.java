@@ -2,6 +2,7 @@ package com.example.clienttracker.controller;
 
 import com.example.clienttracker.exception.InvalidFieldException;
 import com.example.clienttracker.form.EditIssueForm;
+import com.example.clienttracker.form.IssueNavigation;
 import com.example.clienttracker.form.NewIssueForm;
 import com.example.clienttracker.form.QueueFilters;
 import com.example.clienttracker.form.StatusForm;
@@ -42,6 +43,7 @@ public class IssueController {
         if (!errors.hasErrors()) {
             try {
                 model.addAttribute("issues", issues.getWorkQueue(filters, allProjects));
+                model.addAttribute("navigation", IssueNavigation.fromQueue(filters));
                 return "work-queue";
             } catch (InvalidFieldException error) {
                 errors.rejectValue(error.getField(), "invalid", error.getMessage());
@@ -81,7 +83,8 @@ public class IssueController {
     }
 
     @GetMapping("/issues/{id}/edit")
-    public String edit(@PathVariable long id, Model model) {
+    public String edit(@PathVariable long id, @ModelAttribute("navigation") IssueNavigation navigation,
+            Model model) {
         Issue issue = issues.findById(id);
         model.addAttribute("editIssueForm", EditIssueForm.from(issue));
         return editPage(issue, model);
@@ -95,12 +98,13 @@ public class IssueController {
 
     @PostMapping("/issues/{id}/edit")
     public String save(@PathVariable long id, @Valid @ModelAttribute EditIssueForm form,
-            BindingResult errors, Model model, RedirectAttributes redirect) {
+            BindingResult errors, @ModelAttribute("navigation") IssueNavigation navigation,
+            Model model, RedirectAttributes redirect) {
         if (!errors.hasErrors()) {
             try {
                 issues.editIssue(id, form);
                 redirect.addFlashAttribute("success", "Changes saved.");
-                return "redirect:/issues/" + id;
+                return "redirect:" + navigation.detailsPath(id);
             } catch (InvalidFieldException error) {
                 errors.rejectValue(error.getField(), "invalid", error.getMessage());
             }
@@ -109,7 +113,8 @@ public class IssueController {
     }
 
     @GetMapping("/issues/{id}")
-    public String details(@PathVariable long id, Model model) {
+    public String details(@PathVariable long id, @ModelAttribute("navigation") IssueNavigation navigation,
+            Model model) {
         Issue issue = issues.findById(id);
         model.addAttribute("statusForm", new StatusForm(null, null, null, issue.getAssignee(), issue.getDeadline()));
         return detailsPage(issue, model);
@@ -124,12 +129,12 @@ public class IssueController {
 
     @PostMapping("/issues/{id}/status")
     public String changeStatus(@PathVariable long id, @Valid @ModelAttribute StatusForm form,
-            BindingResult errors, Model model) {
+            BindingResult errors, @ModelAttribute("navigation") IssueNavigation navigation, Model model) {
         if (!errors.hasErrors()) {
             try {
                 issues.changeStatus(id, form.newStatus(), form.note(), form.restoredAt(),
                         form.assignee(), form.deadline());
-                return "redirect:/issues/" + id;
+                return "redirect:" + navigation.detailsPath(id);
             } catch (InvalidFieldException error) {
                 errors.rejectValue(error.getField(), "invalid", error.getMessage());
             }
