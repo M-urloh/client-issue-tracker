@@ -58,7 +58,7 @@
             <tbody>
             <tr th:each="issue : ${issues}">
                 <td>
-                    <a th:href="@{/issues/{id}(id=${issue.id})}" th:text="${issue.title}"></a>
+                    <a th:href="@{${navigation.detailsPath(issue.id)}}" th:text="${issue.title}"></a>
                     <div class="text-secondary small" th:text="|#${issue.id} · ${issue.type.label}|"></div>
                 </td>
                 <td>

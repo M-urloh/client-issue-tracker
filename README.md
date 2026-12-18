@@ -30,11 +30,20 @@ Check for **Local database** at [127.0.0.1:8080](http://127.0.0.1:8080/). The fi
 
 Local mode stores data in `data/issuetracker.mv.db` under the project directory. Git ignores this directory. Stop the app before copying the file for a backup. Running the demo again leaves this file alone. Switching profiles does not transfer records between databases.
 
+## Quick demo
+
+Start in **Demo database** mode with the sample records. You can reset the demo by restarting the app.
+
+1. In **Projects**, open **Public website**. Filter by **Change request**, **Open** and **Anna**, then select **Apply**. Open **Update opening hours** and move it to **In development**.
+2. Select **Back to work queue**. All four filters are still selected. The list is empty because the request has left the **Open** status. Select **Reset** to see it again.
+3. Open **Sign-in interrupted**. Choose **Resolved**, enter the incident start time as the restoration time and add a resolution note. Return it to **Investigating** with a reason. The details now say **Awaiting restoration**, and the earlier resolution remains in the history.
+4. Open **CVE report**. Select the CVE ID in the **Image viewer** row and change the affected version to `2.3.4` using **Edit issue**. Save and select **Back to CVE report**. Download the CSV and compare the version and row order. The component `Reports, CSV` should occupy one cell.
+
 ## Try the workflows
 
 1. Open **Clients** and add a client. Open **Projects** to create a project for that client. Names are trimmed and compared without regard to case. Two clients can each have a project with the same name.
 2. Select **New issue**. Only active projects accept new issues. You can rename, deactivate and reactivate projects without losing existing work.
-3. Filter the **Work queue** by project, type, status or assignee. The default view shows open work ordered by latest update. Select Completed or Resolved to find closed items.
+3. Filter the **Work queue** by project, type, status or assignee. Use **Back to work queue** on an issue to restore the filters or select **Work queue** in the top navigation to start fresh. The default view shows open work ordered by latest update. Select Completed or Resolved to find closed items.
 4. Open an issue to edit its title, description, priority, assignee or deadline. For incidents, you can also correct the start time and impact. For CVE tasks, you can update the affected version and add, change or remove the advisory link. The project, type, CVE ID and component stay fixed. Change status separately to record a timestamped history entry.
 5. Open **CVE report** to view outstanding tasks by deadline or download the same rows as a UTF-8 CSV. Overdue tasks are highlighted. Undated tasks come last.
 

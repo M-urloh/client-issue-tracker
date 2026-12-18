@@ -116,6 +116,68 @@ class TrackerWebTests {
     }
 
     @Test
+    void filteredQueueSurvivesDetailsAndEditingWithoutChangingTheNewAssignee() throws Exception {
+        String filters = "?type=CHANGE_REQUEST&projectId=2&status=OPEN&assignee=Anna";
+        String origin = "?queueType=CHANGE_REQUEST&queueProject=2&queueStatus=OPEN&queueAssignee=Anna";
+        String query = origin.replace("&", "&amp;");
+        mvc.perform(get("/issues" + filters))
+                .andExpect(content().string(containsString("href=\"/issues/1" + query + "\"")));
+        mvc.perform(get("/issues/1" + origin))
+                .andExpect(content().string(containsString("href=\"/issues" + filters.replace("&", "&amp;") + "\"")))
+                .andExpect(content().string(containsString("href=\"/issues/1/edit" + query + "\"")));
+        mvc.perform(get("/issues/1/edit" + origin))
+                .andExpect(content().string(containsString("href=\"/issues/1" + query + "\"")))
+                .andExpect(content().string(containsString("action=\"/issues/1/edit" + query + "\"")));
+        mvc.perform(post("/issues/1/edit" + origin).param("title", " ").param("description", "Details")
+                .param("priority", "HIGH").param("assignee", "Mark"))
+                .andExpect(model().attributeHasFieldErrors("editIssueForm", "title"))
+                .andExpect(content().string(containsString("action=\"/issues/1/edit" + query + "\"")));
+        mvc.perform(post("/issues/1/edit" + origin).param("title", "Hours").param("description", "Details")
+                .param("priority", "HIGH").param("assignee", "Mark"))
+                .andExpect(redirectedUrl("/issues/1" + origin));
+        assertThat(issues.findById(1).getAssignee()).isEqualTo("Mark");
+        mvc.perform(get("/issues" + filters)).andExpect(content().string(containsString("No issues match")));
+    }
+
+    @Test
+    void statusChangesPreserveQueueFiltersEvenWhenTheIssueLeavesTheList() throws Exception {
+        mvc.perform(get("/issues/1?queueStatus=OPEN"))
+                .andExpect(content().string(containsString("action=\"/issues/1/status?queueStatus=OPEN\"")));
+        mvc.perform(post("/issues/1/status?queueStatus=OPEN").param("newStatus", "COMPLETED"))
+                .andExpect(model().attributeHasFieldErrors("statusForm", "newStatus"))
+                .andExpect(content().string(containsString("href=\"/issues?status=OPEN\"")));
+        mvc.perform(post("/issues/1/status?queueStatus=OPEN").param("newStatus", "IN_DEVELOPMENT"))
+                .andExpect(redirectedUrl("/issues/1?queueStatus=OPEN"));
+        mvc.perform(get("/issues?status=OPEN")).andExpect(content().string(containsString("No issues match")));
+        mvc.perform(get("/issues")).andExpect(content().string(containsString("Update opening hours")));
+    }
+
+    @Test
+    void cveReportLinksReturnToTheReportAfterEditingAndAssessment() throws Exception {
+        mvc.perform(get("/reports/cve")).andExpect(content().string(containsString("href=\"/issues/4?fromReport=true\"")));
+        mvc.perform(get("/issues/4?fromReport=true"))
+                .andExpect(content().string(containsString("Back to CVE report")))
+                .andExpect(content().string(containsString("href=\"/issues/4/edit?fromReport=true\"")));
+        mvc.perform(post("/issues/4/edit?fromReport=true").param("title", "Viewer").param("description", "Details")
+                .param("priority", "HIGH").param("affectedVersion", "2.3.4"))
+                .andExpect(redirectedUrl("/issues/4?fromReport=true"));
+        mvc.perform(post("/issues/4/status?fromReport=true").param("newStatus", "ASSESSED")
+                .param("assignee", "Mark").param("deadline", "2027-01-15"))
+                .andExpect(redirectedUrl("/issues/4?fromReport=true"));
+        mvc.perform(get("/reports/cve")).andExpect(content().string(containsString("2.3.4")))
+                .andExpect(content().string(containsString("2027-01-15")));
+    }
+
+    @Test
+    void unfilteredAndDirectLinksStaySimple() throws Exception {
+        mvc.perform(get("/issues?type=&projectId=&status=&assignee="))
+                .andExpect(content().string(containsString("href=\"/issues/1\"")));
+        mvc.perform(get("/issues/1"))
+                .andExpect(content().string(containsString("href=\"/issues/1/edit\"")))
+                .andExpect(content().string(containsString("href=\"/issues\">← Back to work queue")));
+    }
+
+    @Test
     void invalidQueueFiltersReturnAnEditableFormAndKeepValidSelections() throws Exception {
         for (String field : new String[]{"type", "projectId", "status", "assignee"}) {
             mvc.perform(get("/issues").param(field, "unknown"))

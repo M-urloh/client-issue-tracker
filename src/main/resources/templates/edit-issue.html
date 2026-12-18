@@ -2,11 +2,11 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout :: head('Edit issue')}"></head>
 <body>
-<nav th:replace="~{layout :: nav('Queue')}"></nav>
+<nav th:replace="~{layout :: nav(${navigation.report ? 'Report' : 'Queue'})}"></nav>
 <main class="container py-4 py-lg-5 editor">
-    <a class="back" th:href="@{/issues/{id}(id=${issue.id})}">← Back to issue</a>
+    <a class="back" th:href="@{${navigation.detailsPath(issue.id)}}">← Back to issue</a>
     <h1 th:text="|Edit issue #${issue.id}|"></h1>
-    <form class="card card-body" th:action="@{/issues/{id}/edit(id=${issue.id})}" th:object="${editIssueForm}" method="post">
+    <form class="card card-body" th:action="@{${navigation.editPath(issue.id)}}" th:object="${editIssueForm}" method="post">
         <p class="fw-semibold" th:text="|${issue.project.client.name} / ${issue.project.name} · ${issue.type.label}|"></p>
         <p th:if="${issue.cveDetails != null}" th:text="|${issue.cveDetails.cveId} · ${issue.cveDetails.component}|"></p>
         <div th:replace="~{layout :: errors}"></div>
@@ -22,7 +22,7 @@
         </th:block>
         <div>
             <button class="btn btn-primary">Save changes</button>
-            <a class="btn btn-link" th:href="@{/issues/{id}(id=${issue.id})}">Cancel</a>
+            <a class="btn btn-link" th:href="@{${navigation.detailsPath(issue.id)}}">Cancel</a>
         </div>
     </form>
 </main>
